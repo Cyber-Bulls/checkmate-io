@@ -2,6 +2,7 @@ import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { StatsCard } from "@/components/dashboard/StatsCard";
 import { MonitorStatusBadge } from "@/components/dashboard/MonitorStatusBadge";
 import { ActivityTimeline } from "@/components/dashboard/ActivityTimeline";
+import { LoadingState } from "@/components/dashboard/LoadingState";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -13,6 +14,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
 
 // Mock data
 const mockStats = {
@@ -90,10 +92,24 @@ const mockActivity = [
 
 const Dashboard = () => {
   const navigate = useNavigate();
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setIsLoading(false), 500);
+    return () => clearTimeout(timer);
+  }, []);
+
+  if (isLoading) {
+    return (
+      <DashboardLayout>
+        <LoadingState />
+      </DashboardLayout>
+    );
+  }
 
   return (
     <DashboardLayout>
-      <div className="mx-auto max-w-7xl space-y-8">
+      <div className="mx-auto max-w-7xl space-y-8 animate-fade-in">
         {/* Stats Cards */}
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           <StatsCard
@@ -102,6 +118,7 @@ const Dashboard = () => {
             icon={Activity}
             trend="+2 this week"
             trendUp
+            className="hover-scale"
           />
           <StatsCard
             title="Overall Uptime"
@@ -109,6 +126,7 @@ const Dashboard = () => {
             icon={TrendingUp}
             trend="+0.2% from last week"
             trendUp
+            className="hover-scale"
           />
           <StatsCard
             title="Active Incidents"
@@ -116,6 +134,7 @@ const Dashboard = () => {
             icon={AlertCircle}
             trend={mockStats.activeIncidents > 0 ? "Needs attention" : "All good"}
             trendUp={mockStats.activeIncidents === 0}
+            className="hover-scale"
           />
           <StatsCard
             title="Avg Response Time"
@@ -123,6 +142,7 @@ const Dashboard = () => {
             icon={Clock}
             trend="-12ms from last week"
             trendUp
+            className="hover-scale"
           />
         </div>
 
@@ -139,17 +159,19 @@ const Dashboard = () => {
               <Button
                 onClick={() => navigate("/dashboard/monitors/new")}
                 className="gap-2"
+                aria-label="Create new monitor"
               >
-                <Plus className="h-4 w-4" />
+                <Plus className="h-4 w-4" aria-hidden="true" />
                 New Monitor
               </Button>
               <Button
                 variant="outline"
                 onClick={() => navigate("/dashboard/monitors")}
                 className="gap-2"
+                aria-label="View all monitors"
               >
                 View All Monitors
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Button>
             </div>
           </div>

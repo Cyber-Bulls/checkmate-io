@@ -1,5 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
+import { EmptyState } from "@/components/dashboard/EmptyState";
+import { LoadingState } from "@/components/dashboard/LoadingState";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -9,7 +11,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Plus, ExternalLink, MoreVertical, Copy } from "lucide-react";
+import { Plus, ExternalLink, MoreVertical, Copy, FileText } from "lucide-react";
 import { CreateStatusPageModal } from "@/components/dashboard/CreateStatusPageModal";
 import { toast } from "sonner";
 
@@ -38,6 +40,12 @@ const mockStatusPages = [
 export default function StatusPages() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [statusPages] = useState(mockStatusPages);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setIsLoading(false), 500);
+    return () => clearTimeout(timer);
+  }, []);
 
   const handleCopyUrl = (slug: string) => {
     const url = `${window.location.origin}/status/${slug}`;
@@ -57,18 +65,26 @@ export default function StatusPages() {
     toast.success("Status page deleted");
   };
 
+  if (isLoading) {
+    return (
+      <DashboardLayout>
+        <LoadingState />
+      </DashboardLayout>
+    );
+  }
+
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <div className="space-y-6 animate-fade-in">
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold tracking-tight">Status Pages</h1>
             <p className="text-muted-foreground mt-2">
               Create public status pages to keep your users informed
             </p>
           </div>
-          <Button onClick={() => setIsCreateModalOpen(true)} className="gap-2">
+          <Button onClick={() => setIsCreateModalOpen(true)} className="gap-2 w-full sm:w-auto">
             <Plus className="w-4 h-4" />
             Create Status Page
           </Button>
@@ -76,9 +92,9 @@ export default function StatusPages() {
 
         {/* Status Pages List */}
         {statusPages.length > 0 ? (
-          <div className="grid gap-6">
+          <div className="grid gap-4">
             {statusPages.map((page) => (
-              <Card key={page.id} className="p-6">
+              <Card key={page.id} className="p-6 hover-scale transition-all">
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-2">
@@ -146,13 +162,15 @@ export default function StatusPages() {
             ))}
           </div>
         ) : (
-          <div className="text-center py-12 bg-card rounded-lg border border-border">
-            <p className="text-muted-foreground mb-4">No status pages created yet</p>
-            <Button onClick={() => setIsCreateModalOpen(true)} variant="outline" className="gap-2">
-              <Plus className="w-4 h-4" />
-              Create Your First Status Page
-            </Button>
-          </div>
+          <EmptyState
+            icon={FileText}
+            title="No status pages yet"
+            description="Create a public status page to keep your users informed about your service status"
+            action={{
+              label: "Create Status Page",
+              onClick: () => setIsCreateModalOpen(true)
+            }}
+          />
         )}
 
         <CreateStatusPageModal open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen} />

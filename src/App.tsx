@@ -11,6 +11,7 @@ import MonitorDetail from "./pages/MonitorDetail";
 import AlertChannels from "./pages/AlertChannels";
 import StatusPages from "./pages/StatusPages";
 import PublicStatus from "./pages/PublicStatus";
+import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -30,6 +31,7 @@ const App = () => (
           <Route path="/dashboard/monitors/:id/edit" element={<CreateMonitor />} />
           <Route path="/dashboard/alerts" element={<AlertChannels />} />
           <Route path="/dashboard/status-pages" element={<StatusPages />} />
+          <Route path="/dashboard/settings" element={<Settings />} />
           <Route path="/status/:slug" element={<PublicStatus />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

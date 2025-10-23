@@ -1,7 +1,9 @@
-import { useState } from "react";
-import { Plus, Search } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Plus, Search, Activity } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
+import { EmptyState } from "@/components/dashboard/EmptyState";
+import { LoadingState } from "@/components/dashboard/LoadingState";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -64,9 +66,15 @@ const mockMonitors = [
 
 export default function MonitorList() {
   const navigate = useNavigate();
+  const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [sortBy, setSortBy] = useState("name");
+
+  useEffect(() => {
+    const timer = setTimeout(() => setIsLoading(false), 500);
+    return () => clearTimeout(timer);
+  }, []);
 
   const filteredMonitors = mockMonitors
     .filter((monitor) => {
@@ -92,9 +100,17 @@ export default function MonitorList() {
       }
     });
 
+  if (isLoading) {
+    return (
+      <DashboardLayout>
+        <LoadingState />
+      </DashboardLayout>
+    );
+  }
+
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <div className="space-y-6 animate-fade-in">
         {/* Header */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -121,6 +137,7 @@ export default function MonitorList() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-9"
+              aria-label="Search monitors"
             />
           </div>
           <Select value={statusFilter} onValueChange={setStatusFilter}>
@@ -150,25 +167,19 @@ export default function MonitorList() {
 
         {/* Monitor Grid */}
         {filteredMonitors.length === 0 ? (
-          <div className="flex min-h-[400px] flex-col items-center justify-center rounded-lg border-2 border-dashed p-8 text-center">
-            <div className="mx-auto flex max-w-[420px] flex-col items-center justify-center text-center">
-              <h3 className="mt-4 text-lg font-semibold">No monitors found</h3>
-              <p className="mb-4 mt-2 text-sm text-muted-foreground">
-                {searchQuery || statusFilter !== "all"
-                  ? "Try adjusting your filters"
-                  : "Get started by creating your first monitor"}
-              </p>
-              {!searchQuery && statusFilter === "all" && (
-                <Button
-                  onClick={() => navigate("/dashboard/monitors/new")}
-                  className="gap-2"
-                >
-                  <Plus className="h-4 w-4" />
-                  Create Monitor
-                </Button>
-              )}
-            </div>
-          </div>
+          <EmptyState
+            icon={Activity}
+            title={searchQuery || statusFilter !== "all" ? "No monitors found" : "No monitors yet"}
+            description={
+              searchQuery || statusFilter !== "all"
+                ? "Try adjusting your search query or filters"
+                : "Get started by creating your first monitor to track your endpoints"
+            }
+            action={!searchQuery && statusFilter === "all" ? {
+              label: "Create Monitor",
+              onClick: () => navigate("/dashboard/monitors/new")
+            } : undefined}
+          />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {filteredMonitors.map((monitor) => (
