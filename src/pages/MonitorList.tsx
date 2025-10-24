@@ -1,11 +1,13 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Plus, Search, Activity } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { EmptyState } from "@/components/dashboard/EmptyState";
 import { LoadingState } from "@/components/dashboard/LoadingState";
+import { ErrorState } from "@/components/dashboard/ErrorState";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useMonitors } from "@/hooks/useMonitors";
 import {
   Select,
   SelectContent,
@@ -15,68 +17,14 @@ import {
 } from "@/components/ui/select";
 import { MonitorCard } from "@/components/dashboard/MonitorCard";
 
-// Mock data
-const mockMonitors = [
-  {
-    id: "1",
-    name: "Website Homepage",
-    url: "https://example.com",
-    status: "up" as const,
-    uptime: 99.9,
-    responseTime: 234,
-    lastChecked: new Date(Date.now() - 120000),
-  },
-  {
-    id: "2",
-    name: "API Server",
-    url: "https://api.example.com",
-    status: "up" as const,
-    uptime: 100,
-    responseTime: 156,
-    lastChecked: new Date(Date.now() - 60000),
-  },
-  {
-    id: "3",
-    name: "Database Endpoint",
-    url: "https://db.example.com",
-    status: "down" as const,
-    uptime: 95.2,
-    responseTime: 0,
-    lastChecked: new Date(Date.now() - 300000),
-  },
-  {
-    id: "4",
-    name: "CDN Status",
-    url: "https://cdn.example.com",
-    status: "checking" as const,
-    uptime: 99.5,
-    responseTime: 89,
-    lastChecked: new Date(Date.now() - 30000),
-  },
-  {
-    id: "5",
-    name: "Email Service",
-    url: "https://mail.example.com",
-    status: "paused" as const,
-    uptime: 98.7,
-    responseTime: 0,
-    lastChecked: new Date(Date.now() - 3600000),
-  },
-];
-
 export default function MonitorList() {
   const navigate = useNavigate();
-  const [isLoading, setIsLoading] = useState(true);
+  const { data: monitors, isLoading, error } = useMonitors();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [sortBy, setSortBy] = useState("name");
 
-  useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 500);
-    return () => clearTimeout(timer);
-  }, []);
-
-  const filteredMonitors = mockMonitors
+  const filteredMonitors = (monitors || [])
     .filter((monitor) => {
       const matchesSearch = monitor.name
         .toLowerCase()
@@ -104,6 +52,18 @@ export default function MonitorList() {
     return (
       <DashboardLayout>
         <LoadingState />
+      </DashboardLayout>
+    );
+  }
+
+  if (error) {
+    return (
+      <DashboardLayout>
+        <ErrorState 
+          title="Failed to load monitors"
+          message="Unable to fetch monitor data. Please try again."
+          onRetry={() => window.location.reload()}
+        />
       </DashboardLayout>
     );
   }
