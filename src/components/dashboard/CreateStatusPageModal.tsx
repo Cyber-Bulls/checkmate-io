@@ -1,8 +1,6 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { useCreateStatusPage } from "@/hooks/useStatusPages";
-import { useMonitors } from "@/hooks/useMonitors";
 import {
   Dialog,
   DialogContent,
@@ -45,10 +43,15 @@ interface CreateStatusPageModalProps {
   onOpenChange: (open: boolean) => void;
 }
 
+// Mock monitors for selection
+const mockMonitors = [
+  { id: "1", name: "Website Homepage", url: "https://example.com" },
+  { id: "2", name: "API Server", url: "https://api.example.com" },
+  { id: "3", name: "Admin Panel", url: "https://admin.example.com" },
+  { id: "4", name: "CDN", url: "https://cdn.example.com" },
+];
+
 export const CreateStatusPageModal = ({ open, onOpenChange }: CreateStatusPageModalProps) => {
-  const createStatusPage = useCreateStatusPage();
-  const { data: monitors = [] } = useMonitors();
-  
   const form = useForm<StatusPageFormValues>({
     resolver: zodResolver(statusPageSchema),
     defaultValues: {
@@ -72,20 +75,10 @@ export const CreateStatusPageModal = ({ open, onOpenChange }: CreateStatusPageMo
   };
 
   const onSubmit = (data: StatusPageFormValues) => {
-    const statusPageData = {
-      name: data.name,
-      slug: data.slug,
-      description: data.description || "",
-      isPublic: data.public,
-      monitors: data.monitors || [],
-    };
-    
-    createStatusPage.mutate(statusPageData, {
-      onSuccess: () => {
-        onOpenChange(false);
-        form.reset();
-      },
-    });
+    console.log("Status page data:", data);
+    toast.success("Status page created successfully");
+    onOpenChange(false);
+    form.reset();
   };
 
   return (
@@ -194,7 +187,7 @@ export const CreateStatusPageModal = ({ open, onOpenChange }: CreateStatusPageMo
                     </FormDescription>
                   </div>
                   <div className="space-y-2">
-                    {monitors.map((monitor: any) => (
+                    {mockMonitors.map((monitor) => (
                       <FormField
                         key={monitor.id}
                         control={form.control}

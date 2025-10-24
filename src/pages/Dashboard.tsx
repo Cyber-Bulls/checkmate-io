@@ -3,11 +3,8 @@ import { StatsCard } from "@/components/dashboard/StatsCard";
 import { MonitorStatusBadge } from "@/components/dashboard/MonitorStatusBadge";
 import { ActivityTimeline } from "@/components/dashboard/ActivityTimeline";
 import { LoadingState } from "@/components/dashboard/LoadingState";
-import { ErrorState } from "@/components/dashboard/ErrorState";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { useDashboardStats, useActivity } from "@/hooks/useDashboard";
-import { useMonitors } from "@/hooks/useMonitors";
 import {
   Activity,
   Clock,
@@ -17,31 +14,95 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+
+// Mock data
+const mockStats = {
+  totalMonitors: 12,
+  uptime: 99.9,
+  activeIncidents: 1,
+  avgResponseTime: 234,
+};
+
+const mockMonitors = [
+  {
+    id: "1",
+    name: "Website Homepage",
+    url: "https://example.com",
+    status: "up" as const,
+    responseTime: 234,
+  },
+  {
+    id: "2",
+    name: "API Server",
+    url: "https://api.example.com",
+    status: "up" as const,
+    responseTime: 156,
+  },
+  {
+    id: "3",
+    name: "Database",
+    url: "https://db.example.com",
+    status: "down" as const,
+  },
+  {
+    id: "4",
+    name: "CDN",
+    url: "https://cdn.example.com",
+    status: "checking" as const,
+    responseTime: 89,
+  },
+  {
+    id: "5",
+    name: "Email Service",
+    url: "https://mail.example.com",
+    status: "up" as const,
+    responseTime: 312,
+  },
+  {
+    id: "6",
+    name: "Payment Gateway",
+    url: "https://payment.example.com",
+    status: "paused" as const,
+  },
+];
+
+const mockActivity = [
+  {
+    id: "1",
+    monitorName: "Database",
+    statusChange: "down" as const,
+    timestamp: new Date(Date.now() - 2 * 60 * 1000),
+  },
+  {
+    id: "2",
+    monitorName: "API Server",
+    statusChange: "up" as const,
+    timestamp: new Date(Date.now() - 15 * 60 * 1000),
+    duration: "2m downtime",
+  },
+  {
+    id: "3",
+    monitorName: "Website Homepage",
+    statusChange: "up" as const,
+    timestamp: new Date(Date.now() - 45 * 60 * 1000),
+    duration: "5m downtime",
+  },
+];
 
 const Dashboard = () => {
   const navigate = useNavigate();
-  const { data: stats, isLoading: statsLoading, error: statsError } = useDashboardStats();
-  const { data: activity, isLoading: activityLoading } = useActivity();
-  const { data: monitors, isLoading: monitorsLoading } = useMonitors();
+  const [isLoading, setIsLoading] = useState(true);
 
-  const isLoading = statsLoading || activityLoading || monitorsLoading;
+  useEffect(() => {
+    const timer = setTimeout(() => setIsLoading(false), 500);
+    return () => clearTimeout(timer);
+  }, []);
 
   if (isLoading) {
     return (
       <DashboardLayout>
         <LoadingState />
-      </DashboardLayout>
-    );
-  }
-
-  if (statsError) {
-    return (
-      <DashboardLayout>
-        <ErrorState 
-          title="Failed to load dashboard"
-          message="Unable to fetch dashboard data. Please try again."
-          onRetry={() => window.location.reload()}
-        />
       </DashboardLayout>
     );
   }
@@ -53,7 +114,7 @@ const Dashboard = () => {
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           <StatsCard
             title="Total Monitors"
-            value={stats?.totalMonitors || 0}
+            value={mockStats.totalMonitors}
             icon={Activity}
             trend="+2 this week"
             trendUp
@@ -61,7 +122,7 @@ const Dashboard = () => {
           />
           <StatsCard
             title="Overall Uptime"
-            value={`${stats?.uptime || 0}%`}
+            value={`${mockStats.uptime}%`}
             icon={TrendingUp}
             trend="+0.2% from last week"
             trendUp
@@ -69,15 +130,15 @@ const Dashboard = () => {
           />
           <StatsCard
             title="Active Incidents"
-            value={stats?.activeIncidents || 0}
+            value={mockStats.activeIncidents}
             icon={AlertCircle}
-            trend={(stats?.activeIncidents || 0) > 0 ? "Needs attention" : "All good"}
-            trendUp={(stats?.activeIncidents || 0) === 0}
+            trend={mockStats.activeIncidents > 0 ? "Needs attention" : "All good"}
+            trendUp={mockStats.activeIncidents === 0}
             className="hover-scale"
           />
           <StatsCard
             title="Avg Response Time"
-            value={`${stats?.avgResponseTime || 0}ms`}
+            value={`${mockStats.avgResponseTime}ms`}
             icon={Clock}
             trend="-12ms from last week"
             trendUp
@@ -130,7 +191,7 @@ const Dashboard = () => {
             </Button>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {monitors?.slice(0, 6).map((monitor: any) => (
+            {mockMonitors.map((monitor) => (
               <MonitorStatusBadge
                 key={monitor.id}
                 name={monitor.name}
@@ -144,7 +205,7 @@ const Dashboard = () => {
         </div>
 
         {/* Recent Activity */}
-        <ActivityTimeline activities={activity || []} />
+        <ActivityTimeline activities={mockActivity} />
       </div>
     </DashboardLayout>
   );
