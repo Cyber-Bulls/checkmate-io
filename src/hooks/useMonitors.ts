@@ -2,6 +2,10 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { monitorApi } from "@/lib/api";
 import { Monitor, MonitorStats, CreateMonitorDto, UpdateMonitorDto } from "@/types/monitor";
 import { toast } from "sonner";
+import { mockMonitors, mockMonitorStats } from "@/lib/mockData";
+
+// Toggle this to switch between mock and real API
+const USE_MOCK_DATA = true;
 
 // Query Keys
 export const monitorKeys = {
@@ -17,7 +21,9 @@ export const monitorKeys = {
 export const useMonitors = () => {
   return useQuery({
     queryKey: monitorKeys.lists(),
-    queryFn: monitorApi.getAll,
+    queryFn: USE_MOCK_DATA 
+      ? async () => mockMonitors 
+      : monitorApi.getAll,
   });
 };
 
@@ -25,7 +31,9 @@ export const useMonitors = () => {
 export const useMonitor = (id: string) => {
   return useQuery({
     queryKey: monitorKeys.detail(id),
-    queryFn: () => monitorApi.getById(id),
+    queryFn: USE_MOCK_DATA
+      ? async () => mockMonitors.find(m => m.id === id) || null
+      : () => monitorApi.getById(id),
     enabled: !!id,
   });
 };
@@ -34,7 +42,9 @@ export const useMonitor = (id: string) => {
 export const useMonitorStats = (id: string) => {
   return useQuery({
     queryKey: monitorKeys.stats(id),
-    queryFn: () => monitorApi.getStats(id),
+    queryFn: USE_MOCK_DATA
+      ? async () => mockMonitorStats
+      : () => monitorApi.getStats(id),
     enabled: !!id,
   });
 };
@@ -44,7 +54,13 @@ export const useCreateMonitor = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (data: CreateMonitorDto) => monitorApi.create(data),
+    mutationFn: USE_MOCK_DATA
+      ? async (data: CreateMonitorDto) => {
+          // Simulate API delay
+          await new Promise(resolve => setTimeout(resolve, 500));
+          return { id: String(Date.now()), ...data } as any;
+        }
+      : (data: CreateMonitorDto) => monitorApi.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: monitorKeys.lists() });
       toast.success("Monitor created successfully");
@@ -78,7 +94,11 @@ export const useDeleteMonitor = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: string) => monitorApi.delete(id),
+    mutationFn: USE_MOCK_DATA
+      ? async (id: string) => {
+          await new Promise(resolve => setTimeout(resolve, 500));
+        }
+      : (id: string) => monitorApi.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: monitorKeys.lists() });
       toast.success("Monitor deleted successfully");
