@@ -10,6 +10,7 @@ import { StatusBadge } from "@/components/dashboard/StatusBadge";
 import { ResponseTimeChart } from "@/components/dashboard/ResponseTimeChart";
 import { UptimeDonut } from "@/components/dashboard/UptimeDonut";
 import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useMonitor, useMonitorStats, useDeleteMonitor } from "@/hooks/useMonitors";
 import { toast } from "sonner";
 
@@ -18,6 +19,16 @@ const mockChartData = Array.from({ length: 24 }, (_, i) => ({
   time: `${23 - i}h`,
   responseTime: Math.floor(Math.random() * 200) + 150,
 })).reverse();
+
+// Mock recent checks data
+const mockRecentChecks = Array.from({ length: 10 }, (_, i) => ({
+  id: `check-${i}`,
+  timestamp: new Date(Date.now() - i * 2 * 60 * 1000),
+  status: i === 0 ? "up" : "up",
+  code: 200,
+  responseTime: Math.floor(Math.random() * 100) + 150,
+  region: "IN",
+}));
 
 export default function MonitorDetail() {
   const { id } = useParams();
@@ -175,13 +186,80 @@ export default function MonitorDetail() {
           <Card>
             <CardHeader>
               <CardTitle>SSL Certificate</CardTitle>
-              <CardDescription>SSL monitoring is enabled for this endpoint</CardDescription>
+              <CardDescription>Certificate information and status</CardDescription>
             </CardHeader>
             <CardContent>
-              <p className="text-muted-foreground">SSL certificate details will be displayed here</p>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                <div>
+                  <p className="text-sm text-muted-foreground mb-1">Valid</p>
+                  <div className="flex items-center gap-2">
+                    <div className="h-5 w-5 rounded bg-status-up flex items-center justify-center text-white text-xs">✓</div>
+                    <span className="font-medium">Yes</span>
+                  </div>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground mb-1">Expires</p>
+                  <p className="font-medium">2026-01-15 (285 days)</p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground mb-1">Issuer</p>
+                  <p className="font-medium">Let's Encrypt</p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground mb-1">Status</p>
+                  <Badge className="bg-status-up text-white">Active</Badge>
+                </div>
+              </div>
             </CardContent>
           </Card>
         )}
+
+        {/* Recent Checks */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle>Recent Checks</CardTitle>
+                <CardDescription>Last 10 monitoring checks</CardDescription>
+              </div>
+              <Button variant="outline" size="sm">
+                <Download className="h-4 w-4 mr-2" />
+                Export CSV
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Timestamp</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Code</TableHead>
+                  <TableHead>Response Time</TableHead>
+                  <TableHead>Region</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {mockRecentChecks.map((check) => (
+                  <TableRow key={check.id}>
+                    <TableCell className="text-muted-foreground">
+                      {formatRelativeTime(check.timestamp)}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="secondary" className="bg-status-up/10 text-status-up border-0">
+                        <span className="inline-block w-2 h-2 rounded-full bg-status-up mr-2"></span>
+                        Up
+                      </Badge>
+                    </TableCell>
+                    <TableCell>{check.code}</TableCell>
+                    <TableCell>{check.responseTime}ms</TableCell>
+                    <TableCell>{check.region}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
       </div>
     </DashboardLayout>
   );
