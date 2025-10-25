@@ -1,0 +1,344 @@
+{
+  "collections": [
+    {
+      "name": "monitors",
+      "type": "base",
+      "system": false,
+      "schema": [
+        {
+          "name": "userId",
+          "type": "relation",
+          "required": true,
+          "options": {
+            "collectionId": "_pb_users_auth_",
+            "cascadeDelete": true,
+            "maxSelect": 1
+          }
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "url",
+          "type": "url",
+          "required": true
+        },
+        {
+          "name": "type",
+          "type": "select",
+          "required": true,
+          "options": {
+            "values": ["http", "https", "ping", "port", "keyword"]
+          }
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": true,
+          "options": {
+            "values": ["up", "down", "checking", "paused"]
+          }
+        },
+        {
+          "name": "uptime",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "responseTime",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "lastChecked",
+          "type": "date",
+          "required": false
+        },
+        {
+          "name": "interval",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "method",
+          "type": "select",
+          "required": true,
+          "options": {
+            "values": ["GET", "POST", "HEAD", "OPTIONS"]
+          }
+        },
+        {
+          "name": "expectedStatus",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "timeout",
+          "type": "number",
+          "required": true
+        },
+        {
+          "name": "headers",
+          "type": "json",
+          "required": false
+        },
+        {
+          "name": "body",
+          "type": "text",
+          "required": false
+        },
+        {
+          "name": "keyword",
+          "type": "text",
+          "required": false
+        },
+        {
+          "name": "sslCheck",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "sslExpiryDays",
+          "type": "number",
+          "required": true
+        }
+      ],
+      "indexes": ["CREATE INDEX idx_monitors_userId ON monitors (userId)"],
+      "listRule": "userId = @request.auth.id",
+      "viewRule": "userId = @request.auth.id",
+      "createRule": "userId = @request.auth.id",
+      "updateRule": "userId = @request.auth.id",
+      "deleteRule": "userId = @request.auth.id"
+    },
+    {
+      "name": "monitor_checks",
+      "type": "base",
+      "system": false,
+      "schema": [
+        {
+          "name": "monitorId",
+          "type": "relation",
+          "required": true,
+          "options": {
+            "collectionId": "monitors",
+            "cascadeDelete": true,
+            "maxSelect": 1
+          }
+        },
+        {
+          "name": "timestamp",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": true,
+          "options": {
+            "values": ["up", "down"]
+          }
+        },
+        {
+          "name": "responseTime",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "statusCode",
+          "type": "number",
+          "required": false
+        },
+        {
+          "name": "region",
+          "type": "text",
+          "required": false
+        },
+        {
+          "name": "errorMessage",
+          "type": "text",
+          "required": false
+        },
+        {
+          "name": "duration",
+          "type": "text",
+          "required": false
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_checks_monitorId ON monitor_checks (monitorId)",
+        "CREATE INDEX idx_checks_timestamp ON monitor_checks (timestamp)"
+      ],
+      "listRule": "@request.auth.id != '' && monitorId.userId = @request.auth.id",
+      "viewRule": "@request.auth.id != '' && monitorId.userId = @request.auth.id",
+      "createRule": null,
+      "updateRule": null,
+      "deleteRule": null
+    },
+    {
+      "name": "alert_channels",
+      "type": "base",
+      "system": false,
+      "schema": [
+        {
+          "name": "userId",
+          "type": "relation",
+          "required": true,
+          "options": {
+            "collectionId": "_pb_users_auth_",
+            "cascadeDelete": true,
+            "maxSelect": 1
+          }
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "type",
+          "type": "select",
+          "required": true,
+          "options": {
+            "values": ["email", "slack", "webhook", "discord", "telegram", "whatsapp", "sms"]
+          }
+        },
+        {
+          "name": "enabled",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "config",
+          "type": "json",
+          "required": true
+        }
+      ],
+      "indexes": ["CREATE INDEX idx_alert_channels_userId ON alert_channels (userId)"],
+      "listRule": "userId = @request.auth.id",
+      "viewRule": "userId = @request.auth.id",
+      "createRule": "userId = @request.auth.id",
+      "updateRule": "userId = @request.auth.id",
+      "deleteRule": "userId = @request.auth.id"
+    },
+    {
+      "name": "status_pages",
+      "type": "base",
+      "system": false,
+      "schema": [
+        {
+          "name": "userId",
+          "type": "relation",
+          "required": true,
+          "options": {
+            "collectionId": "_pb_users_auth_",
+            "cascadeDelete": true,
+            "maxSelect": 1
+          }
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "slug",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "isPublic",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "monitors",
+          "type": "json",
+          "required": false
+        },
+        {
+          "name": "customDomain",
+          "type": "text",
+          "required": false
+        },
+        {
+          "name": "branding",
+          "type": "json",
+          "required": false
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_status_pages_userId ON status_pages (userId)",
+        "CREATE UNIQUE INDEX idx_status_pages_slug ON status_pages (slug)"
+      ],
+      "listRule": "userId = @request.auth.id || isPublic = true",
+      "viewRule": "userId = @request.auth.id || isPublic = true",
+      "createRule": "userId = @request.auth.id",
+      "updateRule": "userId = @request.auth.id",
+      "deleteRule": "userId = @request.auth.id"
+    },
+    {
+      "name": "incidents",
+      "type": "base",
+      "system": false,
+      "schema": [
+        {
+          "name": "monitorId",
+          "type": "relation",
+          "required": true,
+          "options": {
+            "collectionId": "monitors",
+            "cascadeDelete": true,
+            "maxSelect": 1
+          }
+        },
+        {
+          "name": "startTime",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "endTime",
+          "type": "date",
+          "required": false
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": true,
+          "options": {
+            "values": ["ongoing", "resolved"]
+          }
+        },
+        {
+          "name": "severity",
+          "type": "select",
+          "required": true,
+          "options": {
+            "values": ["low", "medium", "high", "critical"]
+          }
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "required": false
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_incidents_monitorId ON incidents (monitorId)",
+        "CREATE INDEX idx_incidents_startTime ON incidents (startTime)"
+      ],
+      "listRule": "@request.auth.id != '' && monitorId.userId = @request.auth.id",
+      "viewRule": "@request.auth.id != '' && monitorId.userId = @request.auth.id",
+      "createRule": null,
+      "updateRule": null,
+      "deleteRule": null
+    }
+  ]
+}

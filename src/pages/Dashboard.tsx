@@ -165,7 +165,9 @@ const Dashboard = () => {
         </div>
 
         {/* Recent Activity */}
-        <ActivityTimeline activities={activity || []} />
+        <ActivityTimeline 
+          activities={activity?.filter(a => a.statusChange === 'up' || a.statusChange === 'down') as Array<{id: string; monitorName: string; statusChange: 'up' | 'down'; timestamp: Date; duration?: string}> || []} 
+        />
       </div>
     </DashboardLayout>
   );
