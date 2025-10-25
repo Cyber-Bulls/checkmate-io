@@ -2,10 +2,6 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { alertApi } from "@/lib/api";
 import { AlertChannel, CreateAlertChannelDto, UpdateAlertChannelDto } from "@/types/alert";
 import { toast } from "sonner";
-import { mockAlertChannels } from "@/lib/mockData";
-
-// Toggle this to switch between mock and real API
-const USE_MOCK_DATA = true;
 
 // Query Keys
 export const alertKeys = {
@@ -20,9 +16,7 @@ export const alertKeys = {
 export const useAlertChannels = () => {
   return useQuery({
     queryKey: alertKeys.lists(),
-    queryFn: USE_MOCK_DATA
-      ? async () => mockAlertChannels
-      : alertApi.getAll,
+    queryFn: alertApi.getAll,
   });
 };
 
@@ -40,12 +34,7 @@ export const useCreateAlertChannel = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: USE_MOCK_DATA
-      ? async (data: CreateAlertChannelDto) => {
-          await new Promise(resolve => setTimeout(resolve, 500));
-          return { id: String(Date.now()), ...data } as any;
-        }
-      : (data: CreateAlertChannelDto) => alertApi.create(data),
+    mutationFn: (data: CreateAlertChannelDto) => alertApi.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: alertKeys.lists() });
       toast.success("Alert channel created successfully");

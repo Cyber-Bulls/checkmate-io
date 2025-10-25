@@ -2,10 +2,6 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { statusPageApi } from "@/lib/api";
 import { StatusPage, CreateStatusPageDto, UpdateStatusPageDto } from "@/types/status-page";
 import { toast } from "sonner";
-import { mockStatusPages } from "@/lib/mockData";
-
-// Toggle this to switch between mock and real API
-const USE_MOCK_DATA = true;
 
 // Query Keys
 export const statusPageKeys = {
@@ -21,9 +17,7 @@ export const statusPageKeys = {
 export const useStatusPages = () => {
   return useQuery({
     queryKey: statusPageKeys.lists(),
-    queryFn: USE_MOCK_DATA
-      ? async () => mockStatusPages
-      : statusPageApi.getAll,
+    queryFn: statusPageApi.getAll,
   });
 };
 
@@ -40,9 +34,7 @@ export const useStatusPage = (id: string) => {
 export const usePublicStatusPage = (slug: string) => {
   return useQuery({
     queryKey: statusPageKeys.public(slug),
-    queryFn: USE_MOCK_DATA
-      ? async () => mockStatusPages.find(p => p.slug === slug) || null
-      : () => statusPageApi.getBySlug(slug),
+    queryFn: () => statusPageApi.getBySlug(slug),
     enabled: !!slug,
   });
 };
@@ -52,12 +44,7 @@ export const useCreateStatusPage = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: USE_MOCK_DATA
-      ? async (data: CreateStatusPageDto) => {
-          await new Promise(resolve => setTimeout(resolve, 500));
-          return { id: String(Date.now()), ...data } as any;
-        }
-      : (data: CreateStatusPageDto) => statusPageApi.create(data),
+    mutationFn: (data: CreateStatusPageDto) => statusPageApi.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: statusPageKeys.lists() });
       toast.success("Status page created successfully");
