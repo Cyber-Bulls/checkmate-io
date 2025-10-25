@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { useCreateAlertChannel } from "@/hooks/useAlerts";
 import {
   Dialog,
   DialogContent,
@@ -60,6 +61,7 @@ interface AddChannelModalProps {
 export const AddChannelModal = ({ open, onOpenChange }: AddChannelModalProps) => {
   const [step, setStep] = useState<"type" | "config">("type");
   const [selectedType, setSelectedType] = useState<string>("");
+  const createChannel = useCreateAlertChannel();
 
   const form = useForm<ChannelFormValues>({
     resolver: zodResolver(channelSchema),
@@ -81,11 +83,26 @@ export const AddChannelModal = ({ open, onOpenChange }: AddChannelModalProps) =>
   };
 
   const onSubmit = (data: ChannelFormValues) => {
-    console.log("Channel data:", data);
-    toast.success("Alert channel added successfully");
-    onOpenChange(false);
-    setStep("type");
-    form.reset();
+    const channelData = {
+      name: data.name,
+      type: data.type,
+      enabled: true,
+      config: {
+        [data.type === 'email' ? 'email' : 
+         data.type === 'webhook' ? 'webhookUrl' : 
+         data.type === 'slack' ? 'slackChannel' :
+         data.type === 'discord' ? 'discordWebhook' :
+         data.type === 'telegram' ? 'telegramChatId' : 'value']: data.value
+      }
+    };
+    
+    createChannel.mutate(channelData, {
+      onSuccess: () => {
+        onOpenChange(false);
+        setStep("type");
+        form.reset();
+      },
+    });
   };
 
   const getValueLabel = () => {

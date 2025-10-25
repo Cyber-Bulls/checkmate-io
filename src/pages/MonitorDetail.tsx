@@ -1,6 +1,8 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, Edit, Pause, Play, Trash2, Download } from "lucide-react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
+import { LoadingState } from "@/components/dashboard/LoadingState";
+import { ErrorState } from "@/components/dashboard/ErrorState";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -8,35 +10,10 @@ import { StatusBadge } from "@/components/dashboard/StatusBadge";
 import { ResponseTimeChart } from "@/components/dashboard/ResponseTimeChart";
 import { UptimeDonut } from "@/components/dashboard/UptimeDonut";
 import { Badge } from "@/components/ui/badge";
+import { useMonitor, useMonitorStats, useDeleteMonitor } from "@/hooks/useMonitors";
+import { toast } from "sonner";
 
-// Mock data
-const mockMonitor = {
-  id: "1",
-  name: "Website Homepage",
-  url: "https://example.com",
-  status: "up" as const,
-  currentResponseTime: 234,
-  lastChecked: new Date(Date.now() - 120000),
-  uptime: {
-    "24h": 99.9,
-    "7d": 99.5,
-    "30d": 98.8,
-  },
-  ssl: {
-    valid: true,
-    expiresAt: "2026-01-15",
-    daysRemaining: 285,
-    issuer: "Let's Encrypt",
-  },
-  recentChecks: [
-    { timestamp: new Date(Date.now() - 120000), status: "up", statusCode: 200, responseTime: 234, region: "IN" },
-    { timestamp: new Date(Date.now() - 420000), status: "up", statusCode: 200, responseTime: 256, region: "IN" },
-    { timestamp: new Date(Date.now() - 720000), status: "up", statusCode: 200, responseTime: 189, region: "IN" },
-    { timestamp: new Date(Date.now() - 1020000), status: "down", statusCode: 500, responseTime: 0, region: "IN" },
-    { timestamp: new Date(Date.now() - 1320000), status: "up", statusCode: 200, responseTime: 198, region: "IN" },
-  ],
-};
-
+// Mock chart data - will be replaced with real data
 const mockChartData = Array.from({ length: 24 }, (_, i) => ({
   time: `${23 - i}h`,
   responseTime: Math.floor(Math.random() * 200) + 150,
@@ -45,9 +22,12 @@ const mockChartData = Array.from({ length: 24 }, (_, i) => ({
 export default function MonitorDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { data: monitor, isLoading, error } = useMonitor(id!);
+  const { data: stats } = useMonitorStats(id!);
+  const deleteMonitor = useDeleteMonitor();
 
   const formatRelativeTime = (date: Date) => {
-    const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
+    const seconds = Math.floor((Date.now() - new Date(date).getTime()) / 1000);
     if (seconds < 60) return `${seconds}s ago`;
     const minutes = Math.floor(seconds / 60);
     if (minutes < 60) return `${minutes}m ago`;
@@ -55,6 +35,36 @@ export default function MonitorDetail() {
     if (hours < 24) return `${hours}h ago`;
     return `${Math.floor(hours / 24)}d ago`;
   };
+
+  const handleDelete = () => {
+    if (confirm("Are you sure you want to delete this monitor?")) {
+      deleteMonitor.mutate(id!, {
+        onSuccess: () => {
+          navigate("/dashboard/monitors");
+        },
+      });
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <DashboardLayout>
+        <LoadingState />
+      </DashboardLayout>
+    );
+  }
+
+  if (error || !monitor) {
+    return (
+      <DashboardLayout>
+        <ErrorState 
+          title="Failed to load monitor"
+          message="Unable to fetch monitor details. Please try again."
+          onRetry={() => window.location.reload()}
+        />
+      </DashboardLayout>
+    );
+  }
 
   return (
     <DashboardLayout>
@@ -72,14 +82,14 @@ export default function MonitorDetail() {
             <div>
               <div className="flex items-center gap-3">
                 <h1 className="text-3xl font-bold tracking-tight">
-                  {mockMonitor.name}
+                  {monitor.name}
                 </h1>
-                <StatusBadge status={mockMonitor.status} />
+                <StatusBadge status={monitor.status} />
               </div>
-              <p className="text-muted-foreground">{mockMonitor.url}</p>
+              <p className="text-muted-foreground">{monitor.url}</p>
               <p className="text-sm text-muted-foreground">
-                Response: {mockMonitor.currentResponseTime}ms • Last check:{" "}
-                {formatRelativeTime(mockMonitor.lastChecked)}
+                Response: {monitor.responseTime}ms • Last check:{" "}
+                {formatRelativeTime(monitor.lastChecked)}
               </p>
             </div>
           </div>
@@ -94,7 +104,7 @@ export default function MonitorDetail() {
             >
               <Edit className="h-4 w-4" />
             </Button>
-            <Button variant="outline" size="icon">
+            <Button variant="outline" size="icon" onClick={handleDelete}>
               <Trash2 className="h-4 w-4" />
             </Button>
           </div>
@@ -115,7 +125,7 @@ export default function MonitorDetail() {
               <CardDescription>Avg Response Time</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{mockMonitor.currentResponseTime}ms</div>
+              <div className="text-2xl font-bold">{monitor.responseTime}ms</div>
             </CardContent>
           </Card>
           <Card>
@@ -124,7 +134,7 @@ export default function MonitorDetail() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-status-up">
-                {mockMonitor.uptime["24h"]}%
+                {stats?.uptime24h || monitor.uptime}%
               </div>
             </CardContent>
           </Card>
@@ -155,88 +165,23 @@ export default function MonitorDetail() {
               <CardDescription>Last 30 days</CardDescription>
             </CardHeader>
             <CardContent>
-              <UptimeDonut percentage={mockMonitor.uptime["30d"]} />
+              <UptimeDonut percentage={stats?.uptime30d || monitor.uptime} />
             </CardContent>
           </Card>
         </div>
 
-        {/* SSL Certificate */}
-        <Card>
-          <CardHeader>
-            <CardTitle>SSL Certificate</CardTitle>
-            <CardDescription>Certificate information and status</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Valid</p>
-                <p className="text-lg font-semibold">
-                  {mockMonitor.ssl.valid ? "✅ Yes" : "❌ No"}
-                </p>
-              </div>
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Expires</p>
-                <p className="text-lg font-semibold">
-                  {mockMonitor.ssl.expiresAt} ({mockMonitor.ssl.daysRemaining} days)
-                </p>
-              </div>
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Issuer</p>
-                <p className="text-lg font-semibold">{mockMonitor.ssl.issuer}</p>
-              </div>
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Status</p>
-                <Badge variant="up">Active</Badge>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Recent Checks */}
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle>Recent Checks</CardTitle>
-                <CardDescription>Last 10 monitoring checks</CardDescription>
-              </div>
-              <Button variant="outline" size="sm" className="gap-2">
-                <Download className="h-4 w-4" />
-                Export CSV
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b text-left text-sm font-medium text-muted-foreground">
-                    <th className="pb-2">Timestamp</th>
-                    <th className="pb-2">Status</th>
-                    <th className="pb-2">Code</th>
-                    <th className="pb-2">Response Time</th>
-                    <th className="pb-2">Region</th>
-                  </tr>
-                </thead>
-                <tbody className="text-sm">
-                  {mockMonitor.recentChecks.map((check, index) => (
-                    <tr key={index} className="border-b last:border-0">
-                      <td className="py-3">{formatRelativeTime(check.timestamp)}</td>
-                      <td className="py-3">
-                        <StatusBadge status={check.status as any} />
-                      </td>
-                      <td className="py-3">{check.statusCode}</td>
-                      <td className="py-3">
-                        {check.responseTime > 0 ? `${check.responseTime}ms` : "-"}
-                      </td>
-                      <td className="py-3">{check.region}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </CardContent>
-        </Card>
+        {/* SSL Certificate - Coming Soon */}
+        {monitor.sslCheck && (
+          <Card>
+            <CardHeader>
+              <CardTitle>SSL Certificate</CardTitle>
+              <CardDescription>SSL monitoring is enabled for this endpoint</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="text-muted-foreground">SSL certificate details will be displayed here</p>
+            </CardContent>
+          </Card>
+        )}
       </div>
     </DashboardLayout>
   );

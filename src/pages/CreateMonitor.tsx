@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -6,6 +5,7 @@ import * as z from "zod";
 import { ArrowLeft } from "lucide-react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { Button } from "@/components/ui/button";
+import { useCreateMonitor } from "@/hooks/useMonitors";
 import {
   Form,
   FormControl,
@@ -52,7 +52,7 @@ type MonitorFormValues = z.infer<typeof monitorSchema>;
 
 export default function CreateMonitor() {
   const navigate = useNavigate();
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const createMonitor = useCreateMonitor();
 
   const form = useForm<MonitorFormValues>({
     resolver: zodResolver(monitorSchema),
@@ -73,18 +73,26 @@ export default function CreateMonitor() {
   });
 
   const onSubmit = async (data: MonitorFormValues) => {
-    setIsSubmitting(true);
-    try {
-      // TODO: Implement API call
-      console.log("Creating monitor:", data);
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      toast.success("Monitor created successfully");
-      navigate("/dashboard/monitors");
-    } catch (error) {
-      toast.error("Failed to create monitor");
-    } finally {
-      setIsSubmitting(false);
-    }
+    const monitorData = {
+      name: data.name,
+      url: data.url,
+      type: data.type,
+      interval: parseInt(data.interval),
+      method: data.method,
+      expectedStatus: data.expectedStatus,
+      timeout: parseInt(data.timeout),
+      headers: data.headers.filter(h => h.key && h.value) as Array<{ key: string; value: string }>,
+      body: data.body,
+      keyword: data.keyword,
+      sslCheck: data.sslCheck,
+      sslExpiryDays: parseInt(data.sslExpiryDays),
+    };
+
+    createMonitor.mutate(monitorData, {
+      onSuccess: () => {
+        navigate("/dashboard/monitors");
+      },
+    });
   };
 
   return (
@@ -423,8 +431,8 @@ export default function CreateMonitor() {
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? "Creating..." : "Create Monitor"}
+              <Button type="submit" disabled={createMonitor.isPending}>
+                {createMonitor.isPending ? "Creating..." : "Create Monitor"}
               </Button>
             </div>
           </form>
