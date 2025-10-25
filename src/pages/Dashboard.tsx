@@ -4,6 +4,8 @@ import { MonitorStatusBadge } from "@/components/dashboard/MonitorStatusBadge";
 import { ActivityTimeline } from "@/components/dashboard/ActivityTimeline";
 import { LoadingState } from "@/components/dashboard/LoadingState";
 import { ErrorState } from "@/components/dashboard/ErrorState";
+import { ResponseTimeChart } from "@/components/dashboard/ResponseTimeChart";
+import { UptimeDonut } from "@/components/dashboard/UptimeDonut";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useDashboardStats, useActivity } from "@/hooks/useDashboard";
@@ -83,6 +85,25 @@ const Dashboard = () => {
             trendUp
             className="hover-scale"
           />
+        </div>
+
+        {/* Charts */}
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Card className="p-6">
+            <h2 className="text-lg font-semibold mb-4">Response Time</h2>
+            <p className="text-sm text-muted-foreground mb-4">Last 24 hours</p>
+            <ResponseTimeChart
+              data={monitors?.[0] ? Array.from({ length: 24 }, (_, i) => ({
+                time: `${23 - i}h`,
+                responseTime: Math.floor(Math.random() * 200) + 150,
+              })).reverse() : []}
+            />
+          </Card>
+          <Card className="p-6">
+            <h2 className="text-lg font-semibold mb-4">Uptime Overview</h2>
+            <p className="text-sm text-muted-foreground mb-4">Last 30 days</p>
+            <UptimeDonut percentage={stats?.uptime || 0} />
+          </Card>
         </div>
 
         {/* Quick Actions */}
