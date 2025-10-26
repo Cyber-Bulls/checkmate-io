@@ -3,7 +3,11 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { AuthProvider } from "@/contexts/AuthContext";
+import ProtectedRoute from "@/components/ProtectedRoute";
 import Index from "./pages/Index";
+import Login from "./pages/Login";
+import Signup from "./pages/Signup";
 import Dashboard from "./pages/Dashboard";
 import MonitorList from "./pages/MonitorList";
 import CreateMonitor from "./pages/CreateMonitor";
@@ -18,25 +22,85 @@ const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Index />} />
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/dashboard/monitors" element={<MonitorList />} />
-          <Route path="/dashboard/monitors/new" element={<CreateMonitor />} />
-          <Route path="/dashboard/monitors/:id" element={<MonitorDetail />} />
-          <Route path="/dashboard/monitors/:id/edit" element={<CreateMonitor />} />
-          <Route path="/dashboard/alerts" element={<AlertChannels />} />
-          <Route path="/dashboard/status-pages" element={<StatusPages />} />
-          <Route path="/dashboard/settings" element={<Settings />} />
-          <Route path="/status/:slug" element={<PublicStatus />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </BrowserRouter>
-    </TooltipProvider>
+    <AuthProvider>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<Index />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/signup" element={<Signup />} />
+            <Route path="/status/:slug" element={<PublicStatus />} />
+            <Route
+              path="/dashboard"
+              element={
+                <ProtectedRoute>
+                  <Dashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/dashboard/monitors"
+              element={
+                <ProtectedRoute>
+                  <MonitorList />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/dashboard/monitors/new"
+              element={
+                <ProtectedRoute>
+                  <CreateMonitor />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/dashboard/monitors/:id"
+              element={
+                <ProtectedRoute>
+                  <MonitorDetail />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/dashboard/monitors/:id/edit"
+              element={
+                <ProtectedRoute>
+                  <CreateMonitor />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/dashboard/alerts"
+              element={
+                <ProtectedRoute>
+                  <AlertChannels />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/dashboard/status-pages"
+              element={
+                <ProtectedRoute>
+                  <StatusPages />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/dashboard/settings"
+              element={
+                <ProtectedRoute>
+                  <Settings />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </BrowserRouter>
+      </TooltipProvider>
+    </AuthProvider>
   </QueryClientProvider>
 );
 
