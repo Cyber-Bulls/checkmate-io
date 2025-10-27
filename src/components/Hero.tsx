@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Activity, CheckCircle2, Clock } from "lucide-react";
+import { Link } from "react-router-dom";
 import heroBackground from "@/assets/hero-bg.jpg";
 
 export const Hero = () => {
@@ -44,11 +45,11 @@ export const Hero = () => {
 
           {/* CTA Buttons */}
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-4">
-            <Button variant="hero" size="lg" className="text-base px-8">
-              Start Monitoring Free
+            <Button variant="hero" size="lg" className="text-base px-8" asChild>
+              <Link to="/signup">Start Monitoring Free</Link>
             </Button>
-            <Button variant="outline" size="lg" className="text-base px-8">
-              View Live Demo
+            <Button variant="outline" size="lg" className="text-base px-8" asChild>
+              <Link to="/dashboard">View Live Demo</Link>
             </Button>
           </div>
 

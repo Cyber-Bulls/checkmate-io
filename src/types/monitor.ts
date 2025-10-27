@@ -4,6 +4,7 @@ export type HttpMethod = "GET" | "POST" | "HEAD" | "OPTIONS";
 
 export interface Monitor {
   id: string;
+  userId?: string;
   name: string;
   url: string;
   type: MonitorType;

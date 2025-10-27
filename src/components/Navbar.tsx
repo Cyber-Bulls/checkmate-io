@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Activity } from "lucide-react";
+import { Link } from "react-router-dom";
 
 export const Navbar = () => {
   return (
@@ -27,11 +28,11 @@ export const Navbar = () => {
 
           {/* CTA Buttons */}
           <div className="flex items-center gap-3">
-            <Button variant="ghost" className="hidden sm:inline-flex">
-              Sign In
+            <Button variant="ghost" className="hidden sm:inline-flex" asChild>
+              <Link to="/login">Sign In</Link>
             </Button>
-            <Button variant="default">
-              Get Started
+            <Button variant="default" asChild>
+              <Link to="/signup">Get Started</Link>
             </Button>
           </div>
         </div>
