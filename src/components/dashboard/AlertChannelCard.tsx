@@ -15,18 +15,10 @@ import {
   Phone,
   MoreVertical,
   CheckCircle2,
-  AlertCircle,
 } from "lucide-react";
 import { toast } from "sonner";
-
-interface AlertChannel {
-  id: string;
-  type: "email" | "telegram" | "webhook" | "whatsapp" | "sms" | "slack" | "discord";
-  name: string;
-  value: string;
-  verified: boolean;
-  active: boolean;
-}
+import { AlertChannel } from "@/types/alert";
+import { useDeleteAlertChannel } from "@/hooks/useAlerts";
 
 interface AlertChannelCardProps {
   channel: AlertChannel;
@@ -54,6 +46,7 @@ const channelLabels = {
 
 export const AlertChannelCard = ({ channel }: AlertChannelCardProps) => {
   const Icon = channelIcons[channel.type];
+  const deleteChannel = useDeleteAlertChannel();
 
   const handleTest = () => {
     toast.success("Test alert sent successfully");
@@ -64,11 +57,18 @@ export const AlertChannelCard = ({ channel }: AlertChannelCardProps) => {
   };
 
   const handleRemove = () => {
-    toast.success("Channel removed");
+    if (confirm("Are you sure you want to remove this alert channel?")) {
+      deleteChannel.mutate(channel.id);
+    }
   };
 
-  const handleVerify = () => {
-    toast.info("Verification email sent");
+  const getChannelValue = () => {
+    if (channel.config.email) return channel.config.email;
+    if (channel.config.webhookUrl) return channel.config.webhookUrl;
+    if (channel.config.slackChannel) return channel.config.slackChannel;
+    if (channel.config.discordWebhook) return channel.config.discordWebhook;
+    if (channel.config.telegramChatId) return channel.config.telegramChatId;
+    return "Not configured";
   };
 
   return (
@@ -92,9 +92,6 @@ export const AlertChannelCard = ({ channel }: AlertChannelCardProps) => {
           <DropdownMenuContent align="end">
             <DropdownMenuItem onClick={handleEdit}>Edit</DropdownMenuItem>
             <DropdownMenuItem onClick={handleTest}>Send Test</DropdownMenuItem>
-            {!channel.verified && (
-              <DropdownMenuItem onClick={handleVerify}>Verify</DropdownMenuItem>
-            )}
             <DropdownMenuItem onClick={handleRemove} className="text-destructive">
               Remove
             </DropdownMenuItem>
@@ -103,23 +100,16 @@ export const AlertChannelCard = ({ channel }: AlertChannelCardProps) => {
       </div>
 
       <div className="space-y-3">
-        <div className="text-sm text-muted-foreground truncate">{channel.value}</div>
+        <div className="text-sm text-muted-foreground truncate">{getChannelValue()}</div>
 
         <div className="flex items-center gap-2">
-          {channel.verified ? (
-            <Badge variant="outline" className="gap-1 border-status-up text-status-up">
-              <CheckCircle2 className="w-3 h-3" />
-              Verified
-            </Badge>
-          ) : (
-            <Badge variant="outline" className="gap-1 border-status-warning text-status-warning">
-              <AlertCircle className="w-3 h-3" />
-              Not Verified
-            </Badge>
-          )}
-          {channel.active && (
+          <Badge variant="outline" className="gap-1 border-status-up text-status-up">
+            <CheckCircle2 className="w-3 h-3" />
+            Configured
+          </Badge>
+          {channel.enabled && (
             <Badge variant="outline" className="border-primary text-primary">
-              Active
+              Enabled
             </Badge>
           )}
         </div>

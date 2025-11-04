@@ -1,54 +1,34 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { EmptyState } from "@/components/dashboard/EmptyState";
 import { LoadingState } from "@/components/dashboard/LoadingState";
+import { ErrorState } from "@/components/dashboard/ErrorState";
 import { Button } from "@/components/ui/button";
 import { Plus, Bell } from "lucide-react";
 import { AlertChannelCard } from "@/components/dashboard/AlertChannelCard";
 import { AddChannelModal } from "@/components/dashboard/AddChannelModal";
-
-// Mock data
-const mockChannels = [
-  {
-    id: "1",
-    type: "email" as const,
-    name: "Primary Email",
-    value: "alerts@example.com",
-    verified: true,
-    active: true,
-  },
-  {
-    id: "2",
-    type: "telegram" as const,
-    name: "Telegram Bot",
-    value: "@mybot",
-    verified: false,
-    active: true,
-  },
-  {
-    id: "3",
-    type: "webhook" as const,
-    name: "Slack Webhook",
-    value: "https://hooks.slack.com/...",
-    verified: true,
-    active: true,
-  },
-];
+import { useAlertChannels } from "@/hooks/useAlerts";
 
 export default function AlertChannels() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [channels] = useState(mockChannels);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 500);
-    return () => clearTimeout(timer);
-  }, []);
+  const { data: channels, isLoading, error } = useAlertChannels();
 
   if (isLoading) {
     return (
       <DashboardLayout>
         <LoadingState />
+      </DashboardLayout>
+    );
+  }
+
+  if (error) {
+    return (
+      <DashboardLayout>
+        <ErrorState 
+          title="Failed to load alert channels"
+          message="Unable to fetch alert channel data. Please try again."
+          onRetry={() => window.location.reload()}
+        />
       </DashboardLayout>
     );
   }
@@ -71,7 +51,7 @@ export default function AlertChannels() {
         </div>
 
         {/* Channels Grid */}
-        {channels.length > 0 ? (
+        {channels && channels.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {channels.map((channel) => (
               <AlertChannelCard key={channel.id} channel={channel} />

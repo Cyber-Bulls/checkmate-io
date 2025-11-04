@@ -1,7 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { EmptyState } from "@/components/dashboard/EmptyState";
 import { LoadingState } from "@/components/dashboard/LoadingState";
+import { ErrorState } from "@/components/dashboard/ErrorState";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -14,38 +15,12 @@ import {
 import { Plus, ExternalLink, MoreVertical, Copy, FileText } from "lucide-react";
 import { CreateStatusPageModal } from "@/components/dashboard/CreateStatusPageModal";
 import { toast } from "sonner";
-
-// Mock data
-const mockStatusPages = [
-  {
-    id: "1",
-    name: "Main Website Status",
-    slug: "main-status",
-    description: "Public status page for our main website and services",
-    monitorCount: 5,
-    public: true,
-    subscribers: 234,
-  },
-  {
-    id: "2",
-    name: "API Status",
-    slug: "api-status",
-    description: "Status page for our API endpoints",
-    monitorCount: 8,
-    public: true,
-    subscribers: 89,
-  },
-];
+import { useStatusPages, useDeleteStatusPage } from "@/hooks/useStatusPages";
 
 export default function StatusPages() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-  const [statusPages] = useState(mockStatusPages);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 500);
-    return () => clearTimeout(timer);
-  }, []);
+  const { data: statusPages, isLoading, error } = useStatusPages();
+  const deleteStatusPage = useDeleteStatusPage();
 
   const handleCopyUrl = (slug: string) => {
     const url = `${window.location.origin}/status/${slug}`;
@@ -61,14 +36,28 @@ export default function StatusPages() {
     toast.info("Edit status page (coming soon)");
   };
 
-  const handleDelete = () => {
-    toast.success("Status page deleted");
+  const handleDelete = (id: string) => {
+    if (confirm("Are you sure you want to delete this status page?")) {
+      deleteStatusPage.mutate(id);
+    }
   };
 
   if (isLoading) {
     return (
       <DashboardLayout>
         <LoadingState />
+      </DashboardLayout>
+    );
+  }
+
+  if (error) {
+    return (
+      <DashboardLayout>
+        <ErrorState 
+          title="Failed to load status pages"
+          message="Unable to fetch status page data. Please try again."
+          onRetry={() => window.location.reload()}
+        />
       </DashboardLayout>
     );
   }
@@ -91,7 +80,7 @@ export default function StatusPages() {
         </div>
 
         {/* Status Pages List */}
-        {statusPages.length > 0 ? (
+        {statusPages && statusPages.length > 0 ? (
           <div className="grid gap-4">
             {statusPages.map((page) => (
               <Card key={page.id} className="p-6 hover-scale transition-all">
@@ -99,7 +88,7 @@ export default function StatusPages() {
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-2">
                       <h3 className="text-xl font-semibold">{page.name}</h3>
-                      {page.public && (
+                      {page.isPublic && (
                         <Badge variant="outline" className="border-status-up text-status-up">
                           Public
                         </Badge>
@@ -108,9 +97,7 @@ export default function StatusPages() {
                     <p className="text-muted-foreground mb-4">{page.description}</p>
 
                     <div className="flex items-center gap-6 text-sm text-muted-foreground">
-                      <span>{page.monitorCount} monitors</span>
-                      <span>•</span>
-                      <span>{page.subscribers} subscribers</span>
+                      <span>{page.monitors?.length || 0} monitors</span>
                     </div>
 
                     <div className="flex items-center gap-2 mt-4 p-3 bg-muted rounded-md">
@@ -152,7 +139,7 @@ export default function StatusPages() {
                         <Copy className="w-4 h-4 mr-2" />
                         Copy URL
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={handleDelete} className="text-destructive">
+                      <DropdownMenuItem onClick={() => handleDelete(page.id)} className="text-destructive">
                         Delete
                       </DropdownMenuItem>
                     </DropdownMenuContent>
