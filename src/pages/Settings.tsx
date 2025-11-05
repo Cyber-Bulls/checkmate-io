@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -6,18 +7,133 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { User, Bell, Shield, CreditCard, Globe } from "lucide-react";
+import { User, Bell, Shield, CreditCard, Globe, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useUserSettings } from "@/hooks/useUserSettings";
+import { useAuth } from "@/contexts/AuthContext";
+import pb from "@/lib/pocketbase";
+import { toast as sonnerToast } from "sonner";
 
 export default function Settings() {
   const { toast } = useToast();
+  const { user } = useAuth();
+  const { settings, isLoading, updateSettings } = useUserSettings();
 
-  const handleSave = () => {
-    toast({
-      title: "Settings saved",
-      description: "Your settings have been updated successfully.",
-    });
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [company, setCompany] = useState("");
+  const [emailNotifications, setEmailNotifications] = useState(true);
+  const [slackNotifications, setSlackNotifications] = useState(false);
+  const [webhookNotifications, setWebhookNotifications] = useState(false);
+  const [darkMode, setDarkMode] = useState(false);
+  const [timezone, setTimezone] = useState("");
+  const [language, setLanguage] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+
+  useEffect(() => {
+    if (settings) {
+      setFirstName(settings.firstName || "");
+      setLastName(settings.lastName || "");
+      setCompany(settings.company || "");
+      setEmailNotifications(settings.emailNotifications);
+      setSlackNotifications(settings.slackNotifications);
+      setWebhookNotifications(settings.webhookNotifications);
+      setDarkMode(settings.darkMode);
+      setTimezone(settings.timezone || "");
+      setLanguage(settings.language || "");
+    }
+  }, [settings]);
+
+  const handleSaveProfile = async () => {
+    try {
+      await updateSettings.mutateAsync({
+        firstName,
+        lastName,
+        company,
+      });
+      toast({
+        title: "Profile updated",
+        description: "Your profile has been updated successfully.",
+      });
+    } catch (error: any) {
+      sonnerToast.error(error.message || "Failed to update profile");
+    }
   };
+
+  const handleSaveNotifications = async () => {
+    try {
+      await updateSettings.mutateAsync({
+        emailNotifications,
+        slackNotifications,
+        webhookNotifications,
+      });
+      toast({
+        title: "Notifications updated",
+        description: "Your notification preferences have been saved.",
+      });
+    } catch (error: any) {
+      sonnerToast.error(error.message || "Failed to update notifications");
+    }
+  };
+
+  const handleUpdatePassword = async () => {
+    if (newPassword !== confirmPassword) {
+      sonnerToast.error("Passwords do not match");
+      return;
+    }
+
+    if (newPassword.length < 8) {
+      sonnerToast.error("Password must be at least 8 characters");
+      return;
+    }
+
+    try {
+      await pb.collection('users').update(user?.id || '', {
+        password: newPassword,
+        passwordConfirm: confirmPassword,
+        oldPassword: currentPassword,
+      });
+      
+      toast({
+        title: "Password updated",
+        description: "Your password has been changed successfully.",
+      });
+      
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch (error: any) {
+      sonnerToast.error(error.message || "Failed to update password");
+    }
+  };
+
+  const handleSavePreferences = async () => {
+    try {
+      await updateSettings.mutateAsync({
+        darkMode,
+        timezone,
+        language,
+      });
+      toast({
+        title: "Preferences saved",
+        description: "Your preferences have been updated.",
+      });
+    } catch (error: any) {
+      sonnerToast.error(error.message || "Failed to save preferences");
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <DashboardLayout>
+        <div className="flex items-center justify-center min-h-[400px]">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      </DashboardLayout>
+    );
+  }
 
   return (
     <DashboardLayout>
@@ -60,22 +176,46 @@ export default function Settings() {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor="firstName">First Name</Label>
-                    <Input id="firstName" placeholder="John" />
+                    <Input
+                      id="firstName"
+                      placeholder="John"
+                      value={firstName}
+                      onChange={(e) => setFirstName(e.target.value)}
+                    />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="lastName">Last Name</Label>
-                    <Input id="lastName" placeholder="Doe" />
+                    <Input
+                      id="lastName"
+                      placeholder="Doe"
+                      value={lastName}
+                      onChange={(e) => setLastName(e.target.value)}
+                    />
                   </div>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="email">Email</Label>
-                  <Input id="email" type="email" placeholder="john@example.com" />
+                  <Input
+                    id="email"
+                    type="email"
+                    value={user?.email || ""}
+                    disabled
+                  />
+                  <p className="text-xs text-muted-foreground">Email cannot be changed</p>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="company">Company</Label>
-                  <Input id="company" placeholder="Acme Inc." />
+                  <Input
+                    id="company"
+                    placeholder="Acme Inc."
+                    value={company}
+                    onChange={(e) => setCompany(e.target.value)}
+                  />
                 </div>
-                <Button onClick={handleSave}>Save Changes</Button>
+                <Button onClick={handleSaveProfile} disabled={updateSettings.isPending}>
+                  {updateSettings.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Save Changes
+                </Button>
               </div>
             </Card>
           </TabsContent>
@@ -91,7 +231,11 @@ export default function Settings() {
                       Receive email alerts when monitors go down
                     </p>
                   </div>
-                  <Switch id="email-notifications" defaultChecked />
+                  <Switch
+                    id="email-notifications"
+                    checked={emailNotifications}
+                    onCheckedChange={setEmailNotifications}
+                  />
                 </div>
                 <Separator />
                 <div className="flex items-center justify-between">
@@ -101,7 +245,11 @@ export default function Settings() {
                       Get notified in your Slack workspace
                     </p>
                   </div>
-                  <Switch id="slack-notifications" />
+                  <Switch
+                    id="slack-notifications"
+                    checked={slackNotifications}
+                    onCheckedChange={setSlackNotifications}
+                  />
                 </div>
                 <Separator />
                 <div className="flex items-center justify-between">
@@ -111,9 +259,16 @@ export default function Settings() {
                       Send webhook requests on monitor status changes
                     </p>
                   </div>
-                  <Switch id="webhook-notifications" />
+                  <Switch
+                    id="webhook-notifications"
+                    checked={webhookNotifications}
+                    onCheckedChange={setWebhookNotifications}
+                  />
                 </div>
-                <Button onClick={handleSave}>Save Preferences</Button>
+                <Button onClick={handleSaveNotifications} disabled={updateSettings.isPending}>
+                  {updateSettings.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Save Preferences
+                </Button>
               </div>
             </Card>
           </TabsContent>
@@ -124,17 +279,32 @@ export default function Settings() {
               <div className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="current-password">Current Password</Label>
-                  <Input id="current-password" type="password" />
+                  <Input
+                    id="current-password"
+                    type="password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="new-password">New Password</Label>
-                  <Input id="new-password" type="password" />
+                  <Input
+                    id="new-password"
+                    type="password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="confirm-password">Confirm New Password</Label>
-                  <Input id="confirm-password" type="password" />
+                  <Input
+                    id="confirm-password"
+                    type="password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                  />
                 </div>
-                <Button onClick={handleSave}>Update Password</Button>
+                <Button onClick={handleUpdatePassword}>Update Password</Button>
               </div>
             </Card>
           </TabsContent>
@@ -176,19 +346,36 @@ export default function Settings() {
                       Use dark theme across the dashboard
                     </p>
                   </div>
-                  <Switch id="dark-mode" />
+                  <Switch
+                    id="dark-mode"
+                    checked={darkMode}
+                    onCheckedChange={setDarkMode}
+                  />
                 </div>
                 <Separator />
                 <div className="space-y-2">
                   <Label htmlFor="timezone">Timezone</Label>
-                  <Input id="timezone" placeholder="UTC-5 (Eastern Time)" />
+                  <Input
+                    id="timezone"
+                    placeholder="UTC-5 (Eastern Time)"
+                    value={timezone}
+                    onChange={(e) => setTimezone(e.target.value)}
+                  />
                 </div>
                 <Separator />
                 <div className="space-y-2">
                   <Label htmlFor="language">Language</Label>
-                  <Input id="language" placeholder="English" />
+                  <Input
+                    id="language"
+                    placeholder="English"
+                    value={language}
+                    onChange={(e) => setLanguage(e.target.value)}
+                  />
                 </div>
-                <Button onClick={handleSave}>Save Preferences</Button>
+                <Button onClick={handleSavePreferences} disabled={updateSettings.isPending}>
+                  {updateSettings.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Save Preferences
+                </Button>
               </div>
             </Card>
           </TabsContent>

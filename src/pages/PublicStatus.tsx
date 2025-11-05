@@ -3,10 +3,11 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { CheckCircle2, XCircle, Clock, Activity } from "lucide-react";
+import { CheckCircle2, XCircle, Clock, Activity, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { usePublicStatusPage } from "@/hooks/usePublicStatusPage";
 
-// Mock data
+// Fallback mock data for demo
 const mockStatusPage = {
   name: "Main Website Status",
   description: "Public status page for our main website and services",
@@ -62,17 +63,46 @@ const statusConfig = {
 
 export default function PublicStatus() {
   const { slug } = useParams();
-  const status = statusConfig[mockStatusPage.overallStatus as keyof typeof statusConfig];
-  const StatusIcon = status.icon;
+  const { data, isLoading, error } = usePublicStatusPage(slug || '');
 
   const handleSubscribe = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     toast.success("Subscribed to status updates!");
   };
 
-  const overallUptime = (
-    mockStatusPage.monitors.reduce((acc, m) => acc + m.uptime, 0) / mockStatusPage.monitors.length
-  ).toFixed(1);
+  // Use real data or fallback to mock data
+  const statusPage = data?.statusPage || mockStatusPage;
+  const monitors = data?.monitors || mockStatusPage.monitors;
+  const overallStatus = data?.overallStatus || mockStatusPage.overallStatus;
+
+  const status = statusConfig[overallStatus as keyof typeof statusConfig];
+  const StatusIcon = status.icon;
+
+  const overallUptime = monitors.length > 0
+    ? (monitors.reduce((acc, m) => acc + (m.uptime || 0), 0) / monitors.length).toFixed(1)
+    : "100.0";
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Card className="p-6 max-w-md text-center">
+          <XCircle className="h-12 w-12 text-status-down mx-auto mb-4" />
+          <h2 className="text-xl font-bold mb-2">Status Page Not Found</h2>
+          <p className="text-muted-foreground">
+            The status page you're looking for doesn't exist or is no longer public.
+          </p>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -81,10 +111,10 @@ export default function PublicStatus() {
         <div className="container mx-auto px-4 py-6">
           <div className="flex items-center gap-3 mb-2">
             <Activity className="w-8 h-8 text-primary" />
-            <h1 className="text-2xl font-bold">{mockStatusPage.name}</h1>
+            <h1 className="text-2xl font-bold">{statusPage.name}</h1>
           </div>
-          {mockStatusPage.description && (
-            <p className="text-muted-foreground">{mockStatusPage.description}</p>
+          {statusPage.description && (
+            <p className="text-muted-foreground">{statusPage.description}</p>
           )}
         </div>
       </header>
@@ -103,7 +133,7 @@ export default function PublicStatus() {
         <div>
           <h3 className="text-lg font-semibold mb-4">Service Status</h3>
           <Card className="divide-y divide-border">
-            {mockStatusPage.monitors.map((monitor) => (
+            {monitors.map((monitor) => (
               <div key={monitor.id} className="p-4 flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   {monitor.status === "up" ? (

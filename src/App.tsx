@@ -11,6 +11,7 @@ import Signup from "./pages/Signup";
 import Dashboard from "./pages/Dashboard";
 import MonitorList from "./pages/MonitorList";
 import CreateMonitor from "./pages/CreateMonitor";
+import EditMonitor from "./pages/EditMonitor";
 import MonitorDetail from "./pages/MonitorDetail";
 import AlertChannels from "./pages/AlertChannels";
 import StatusPages from "./pages/StatusPages";
@@ -68,7 +69,7 @@ const App = () => (
               path="/dashboard/monitors/:id/edit"
               element={
                 <ProtectedRoute>
-                  <CreateMonitor />
+                  <EditMonitor />
                 </ProtectedRoute>
               }
             />
