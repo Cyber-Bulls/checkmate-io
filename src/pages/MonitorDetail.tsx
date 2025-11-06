@@ -1,5 +1,5 @@
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Edit, Pause, Play, Trash2, Download } from "lucide-react";
+import { ArrowLeft, Edit, Pause, Play, Trash2, Download, AlertTriangle } from "lucide-react";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { LoadingState } from "@/components/dashboard/LoadingState";
 import { ErrorState } from "@/components/dashboard/ErrorState";
@@ -12,7 +12,9 @@ import { UptimeDonut } from "@/components/dashboard/UptimeDonut";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useMonitor, useMonitorStats, useDeleteMonitor } from "@/hooks/useMonitors";
+import { useMonitorIncidents } from "@/hooks/useIncidents";
 import { toast } from "sonner";
+import { formatDistance } from "date-fns";
 
 // Mock chart data - will be replaced with real data
 const mockChartData = Array.from({ length: 24 }, (_, i) => ({
@@ -35,6 +37,7 @@ export default function MonitorDetail() {
   const navigate = useNavigate();
   const { data: monitor, isLoading, error } = useMonitor(id!);
   const { data: stats } = useMonitorStats(id!);
+  const { data: incidents = [] } = useMonitorIncidents(id!);
   const deleteMonitor = useDeleteMonitor();
 
   const formatRelativeTime = (date: Date) => {
@@ -209,6 +212,71 @@ export default function MonitorDetail() {
                   <p className="text-sm text-muted-foreground mb-1">Status</p>
                   <Badge className="bg-status-up text-white">Active</Badge>
                 </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Incidents History */}
+        {incidents.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <AlertTriangle className="h-5 w-5 text-status-warning" />
+                Incident History
+              </CardTitle>
+              <CardDescription>Past downtime events for this monitor</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {incidents.map((incident) => {
+                  const duration = incident.endTime
+                    ? formatDistance(incident.startTime, incident.endTime)
+                    : 'Ongoing';
+                  
+                  const severityColors = {
+                    low: 'bg-blue-500/10 text-blue-600 border-blue-500/20',
+                    medium: 'bg-yellow-500/10 text-yellow-600 border-yellow-500/20',
+                    high: 'bg-orange-500/10 text-orange-600 border-orange-500/20',
+                    critical: 'bg-red-500/10 text-red-600 border-red-500/20',
+                  };
+
+                  const statusColors = {
+                    investigating: 'bg-yellow-500/10 text-yellow-700 border-yellow-500/20',
+                    identified: 'bg-blue-500/10 text-blue-700 border-blue-500/20',
+                    monitoring: 'bg-purple-500/10 text-purple-700 border-purple-500/20',
+                    resolved: 'bg-status-up/10 text-status-up border-status-up/20',
+                  };
+
+                  return (
+                    <div
+                      key={incident.id}
+                      className="border rounded-lg p-4 space-y-2"
+                    >
+                      <div className="flex items-start justify-between">
+                        <div className="space-y-1 flex-1">
+                          <div className="flex items-center gap-2">
+                            <Badge className={severityColors[incident.severity]}>
+                              {incident.severity}
+                            </Badge>
+                            <Badge variant="outline" className={statusColors[incident.status]}>
+                              {incident.status}
+                            </Badge>
+                          </div>
+                          {incident.description && (
+                            <p className="text-sm text-muted-foreground">
+                              {incident.description}
+                            </p>
+                          )}
+                        </div>
+                        <div className="text-right text-sm text-muted-foreground">
+                          <p>{incident.startTime.toLocaleString()}</p>
+                          <p className="font-medium text-foreground">Duration: {duration}</p>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </CardContent>
           </Card>

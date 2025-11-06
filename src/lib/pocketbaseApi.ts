@@ -3,6 +3,7 @@ import type { Monitor, MonitorStats, CreateMonitorDto, UpdateMonitorDto } from '
 import type { AlertChannel, CreateAlertChannelDto, UpdateAlertChannelDto } from '@/types/alert';
 import type { StatusPage, CreateStatusPageDto, UpdateStatusPageDto } from '@/types/status-page';
 import type { DashboardStats, Activity } from '@/types/dashboard';
+import type { Incident, CreateIncidentDto, UpdateIncidentDto } from '@/types/incident';
 
 // Helper to calculate stats from monitor checks
 function calculateStatsFromChecks(checks: any[]): MonitorStats {
@@ -349,5 +350,105 @@ export const dashboardApi = {
         timestamp: new Date(check.timestamp),
         duration: check.duration,
       }));
+  },
+};
+
+// Incidents API
+export const incidentsApi = {
+  getAll: async (): Promise<Incident[]> => {
+    if (!pb.authStore.isValid) {
+      throw new Error('Not authenticated');
+    }
+    
+    const monitors = await pb.collection('monitors').getFullList({
+      filter: `userId = "${pb.authStore.model?.id}"`,
+    });
+    
+    const monitorIds = monitors.map(m => m.id);
+    if (monitorIds.length === 0) return [];
+    
+    const records = await pb.collection('incidents').getFullList({
+      filter: monitorIds.map(id => `monitorId = "${id}"`).join(' || '),
+      sort: '-startTime',
+    });
+    
+    return records.map(record => ({
+      id: record.id,
+      monitorId: record.monitorId,
+      startTime: new Date(record.startTime),
+      endTime: record.endTime ? new Date(record.endTime) : undefined,
+      status: record.status,
+      severity: record.severity,
+      description: record.description,
+      createdAt: new Date(record.created),
+      updatedAt: new Date(record.updated),
+    }));
+  },
+  
+  getByMonitor: async (monitorId: string): Promise<Incident[]> => {
+    const records = await pb.collection('incidents').getFullList({
+      filter: `monitorId = "${monitorId}"`,
+      sort: '-startTime',
+    });
+    
+    return records.map(record => ({
+      id: record.id,
+      monitorId: record.monitorId,
+      startTime: new Date(record.startTime),
+      endTime: record.endTime ? new Date(record.endTime) : undefined,
+      status: record.status,
+      severity: record.severity,
+      description: record.description,
+      createdAt: new Date(record.created),
+      updatedAt: new Date(record.updated),
+    }));
+  },
+  
+  getById: async (id: string): Promise<Incident> => {
+    const record = await pb.collection('incidents').getOne(id);
+    
+    return {
+      id: record.id,
+      monitorId: record.monitorId,
+      startTime: new Date(record.startTime),
+      endTime: record.endTime ? new Date(record.endTime) : undefined,
+      status: record.status,
+      severity: record.severity,
+      description: record.description,
+      createdAt: new Date(record.created),
+      updatedAt: new Date(record.updated),
+    };
+  },
+  
+  create: async (data: CreateIncidentDto): Promise<Incident> => {
+    if (!pb.authStore.isValid) {
+      throw new Error('Not authenticated');
+    }
+    
+    const record = await pb.collection('incidents').create({
+      monitorId: data.monitorId,
+      startTime: data.startTime.toISOString(),
+      status: data.status,
+      severity: data.severity,
+      description: data.description,
+    });
+    
+    return incidentsApi.getById(record.id);
+  },
+  
+  update: async (id: string, data: UpdateIncidentDto): Promise<Incident> => {
+    const updateData: any = {};
+    if (data.status) updateData.status = data.status;
+    if (data.severity) updateData.severity = data.severity;
+    if (data.description !== undefined) updateData.description = data.description;
+    if (data.startTime) updateData.startTime = data.startTime.toISOString();
+    if (data.endTime) updateData.endTime = data.endTime.toISOString();
+    
+    const record = await pb.collection('incidents').update(id, updateData);
+    return incidentsApi.getById(record.id);
+  },
+  
+  delete: async (id: string): Promise<void> => {
+    await pb.collection('incidents').delete(id);
   },
 };

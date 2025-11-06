@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { CheckCircle2, XCircle, Clock, Activity, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { usePublicStatusPage } from "@/hooks/usePublicStatusPage";
+import { formatDistance } from "date-fns";
 
 // Fallback mock data for demo
 const mockStatusPage = {
@@ -74,6 +75,7 @@ export default function PublicStatus() {
   const statusPage = data?.statusPage || mockStatusPage;
   const monitors = data?.monitors || mockStatusPage.monitors;
   const overallStatus = data?.overallStatus || mockStatusPage.overallStatus;
+  const incidents = data?.incidents || mockStatusPage.incidents;
 
   const status = statusConfig[overallStatus as keyof typeof statusConfig];
   const StatusIcon = status.icon;
@@ -185,32 +187,44 @@ export default function PublicStatus() {
         </div>
 
         {/* Recent Incidents */}
-        {mockStatusPage.incidents.length > 0 && (
+        {incidents.length > 0 && (
           <div>
-            <h3 className="text-lg font-semibold mb-4">Recent Incidents</h3>
+            <h3 className="text-lg font-semibold mb-4">Recent Incidents (Last 30 Days)</h3>
             <div className="space-y-4">
-              {mockStatusPage.incidents.map((incident) => (
-                <Card key={incident.id} className="p-4">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="font-medium">{incident.title}</span>
-                        {incident.resolved && (
-                          <Badge
-                            variant="outline"
-                            className="border-status-up text-status-up text-xs"
-                          >
-                            Resolved
+              {incidents.map((incident) => {
+                const duration = incident.endTime
+                  ? formatDistance(incident.startTime, incident.endTime)
+                  : 'Ongoing';
+                const monitorName = monitors.find(m => m.id === incident.monitorId)?.name || 'Unknown Monitor';
+                
+                return (
+                  <Card key={incident.id} className="p-4">
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="font-medium">
+                            {incident.description || `${monitorName} downtime`}
+                          </span>
+                          {incident.status === 'resolved' && (
+                            <Badge
+                              variant="outline"
+                              className="border-status-up text-status-up text-xs"
+                            >
+                              Resolved
+                            </Badge>
+                          )}
+                          <Badge variant="outline" className="text-xs">
+                            {incident.severity}
                           </Badge>
-                        )}
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          {incident.startTime.toLocaleDateString()} • Duration: {duration}
+                        </p>
                       </div>
-                      <p className="text-sm text-muted-foreground">
-                        {incident.date} • Duration: {incident.duration}
-                      </p>
                     </div>
-                  </div>
-                </Card>
-              ))}
+                  </Card>
+                );
+              })}
             </div>
           </div>
         )}

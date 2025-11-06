@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import pb from '@/lib/pocketbase';
 import type { StatusPage } from '@/types/status-page';
 import type { Monitor } from '@/types/monitor';
+import type { Incident } from '@/types/incident';
 
 interface CheckResult {
   id: string;
@@ -83,9 +84,40 @@ export function usePublicStatusPage(slug: string) {
         const hasDown = monitorStatuses.some(m => m.status === 'down');
         const overallStatus = hasDown ? 'down' : 'operational';
 
+        // Fetch incidents for all monitors (last 30 days, resolved only)
+        const thirtyDaysAgo = new Date();
+        thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+        
+        const monitorIds = monitors.map(m => m.id);
+        let incidents: Incident[] = [];
+        
+        if (monitorIds.length > 0) {
+          try {
+            const incidentsData = await pb.collection('incidents').getList(1, 20, {
+              filter: `(${monitorIds.map(id => `monitorId = "${id}"`).join(' || ')}) && status = "resolved" && startTime >= "${thirtyDaysAgo.toISOString()}"`,
+              sort: '-startTime',
+            });
+            
+            incidents = incidentsData.items.map((record: any) => ({
+              id: record.id,
+              monitorId: record.monitorId,
+              startTime: new Date(record.startTime),
+              endTime: record.endTime ? new Date(record.endTime) : undefined,
+              status: record.status,
+              severity: record.severity,
+              description: record.description,
+              createdAt: new Date(record.created),
+              updatedAt: new Date(record.updated),
+            }));
+          } catch (error) {
+            console.error('Error fetching incidents:', error);
+          }
+        }
+
         return {
           statusPage,
           monitors: monitorStatuses,
+          incidents,
           overallStatus,
         };
       } catch (error) {
