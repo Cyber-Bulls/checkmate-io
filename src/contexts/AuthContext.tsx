@@ -16,11 +16,29 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<RecordModel | null>(pb.authStore.model);
   const [isLoading, setIsLoading] = useState(true);
+  const [isDemoUser, setIsDemoUser] = useState(false);
 
   useEffect(() => {
+    // Check for demo user in localStorage
+    const storedAuth = localStorage.getItem('pb_auth');
+    if (storedAuth) {
+      try {
+        const authData = JSON.parse(storedAuth);
+        if (authData.model?.email === 'demo@demo.com') {
+          setIsDemoUser(true);
+          setUser(authData.model);
+          setIsLoading(false);
+          return;
+        }
+      } catch (error) {
+        console.error('Failed to parse stored auth:', error);
+      }
+    }
+
     // Listen for auth changes
     const unsubscribe = pb.authStore.onChange((token, model) => {
       setUser(model);
+      setIsDemoUser(model?.email === 'demo@demo.com');
     });
 
     // Check initial auth state
@@ -29,6 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       pb.collection('users').authRefresh().catch(() => {
         pb.authStore.clear();
         setUser(null);
+        setIsDemoUser(false);
       }).finally(() => {
         setIsLoading(false);
       });
@@ -62,6 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       pb.authStore.save(demoAuth.token, demoAuth.model);
       setUser(demoUser);
+      setIsDemoUser(true);
       return;
     }
 
@@ -85,11 +105,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = () => {
     pb.authStore.clear();
     setUser(null);
+    setIsDemoUser(false);
   };
 
   const value = {
     user,
-    isAuthenticated: pb.authStore.isValid,
+    isAuthenticated: isDemoUser || pb.authStore.isValid,
     isLoading,
     login,
     signup,
