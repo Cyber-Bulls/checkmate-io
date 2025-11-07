@@ -6,6 +6,7 @@ import { LoadingState } from "@/components/dashboard/LoadingState";
 import { ErrorState } from "@/components/dashboard/ErrorState";
 import { ResponseTimeChart } from "@/components/dashboard/ResponseTimeChart";
 import { UptimeDonut } from "@/components/dashboard/UptimeDonut";
+import { LiveActivityFeed } from "@/components/dashboard/LiveActivityFeed";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useDashboardStats, useActivity } from "@/hooks/useDashboard";
@@ -89,8 +90,8 @@ const Dashboard = () => {
           />
         </div>
 
-        {/* Charts */}
-        <div className="grid gap-6 lg:grid-cols-2">
+        {/* Charts and Live Activity */}
+        <div className="grid gap-6 lg:grid-cols-3">
           <Card className="p-6">
             <h2 className="text-lg font-semibold mb-4">Response Time</h2>
             <p className="text-sm text-muted-foreground mb-4">Last 24 hours</p>
@@ -106,6 +107,7 @@ const Dashboard = () => {
             <p className="text-sm text-muted-foreground mb-4">Last 30 days</p>
             <UptimeDonut percentage={stats?.uptime || 0} />
           </Card>
+          <LiveActivityFeed />
         </div>
 
         {/* Quick Actions */}
