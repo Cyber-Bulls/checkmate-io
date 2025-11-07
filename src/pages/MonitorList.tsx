@@ -8,6 +8,7 @@ import { ErrorState } from "@/components/dashboard/ErrorState";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useMonitors } from "@/hooks/useMonitors";
+import { useMonitorsRealtime } from "@/hooks/useMonitorsRealtime";
 import {
   Select,
   SelectContent,
@@ -19,6 +20,7 @@ import { MonitorCard } from "@/components/dashboard/MonitorCard";
 
 export default function MonitorList() {
   const navigate = useNavigate();
+  useMonitorsRealtime(); // Enable realtime updates
   const { data: monitors, isLoading, error } = useMonitors();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");

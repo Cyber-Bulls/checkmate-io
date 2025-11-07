@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useDashboardStats, useActivity } from "@/hooks/useDashboard";
 import { useMonitors } from "@/hooks/useMonitors";
+import { useMonitorsRealtime } from "@/hooks/useMonitorsRealtime";
 import {
   Activity,
   Clock,
@@ -22,6 +23,7 @@ import { useNavigate } from "react-router-dom";
 
 const Dashboard = () => {
   const navigate = useNavigate();
+  useMonitorsRealtime(); // Enable realtime updates
   const { data: stats, isLoading: statsLoading, error: statsError } = useDashboardStats();
   const { data: activity, isLoading: activityLoading } = useActivity();
   const { data: monitors, isLoading: monitorsLoading } = useMonitors();

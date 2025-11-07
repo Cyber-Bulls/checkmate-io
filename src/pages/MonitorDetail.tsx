@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useMonitor, useMonitorStats, useDeleteMonitor } from "@/hooks/useMonitors";
 import { useMonitorIncidents } from "@/hooks/useIncidents";
+import { useMonitorsRealtime } from "@/hooks/useMonitorsRealtime";
 import { toast } from "sonner";
 import { formatDistance } from "date-fns";
 
@@ -35,6 +36,7 @@ const mockRecentChecks = Array.from({ length: 10 }, (_, i) => ({
 export default function MonitorDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  useMonitorsRealtime(); // Enable realtime updates
   const { data: monitor, isLoading, error } = useMonitor(id!);
   const { data: stats } = useMonitorStats(id!);
   const { data: incidents = [] } = useMonitorIncidents(id!);
