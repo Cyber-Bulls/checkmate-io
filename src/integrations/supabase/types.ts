@@ -14,7 +14,250 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      alert_channels: {
+        Row: {
+          config: Json
+          created_at: string
+          enabled: boolean | null
+          id: string
+          name: string
+          type: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          config?: Json
+          created_at?: string
+          enabled?: boolean | null
+          id?: string
+          name: string
+          type: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          config?: Json
+          created_at?: string
+          enabled?: boolean | null
+          id?: string
+          name?: string
+          type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      incidents: {
+        Row: {
+          created_at: string
+          description: string | null
+          end_time: string | null
+          id: string
+          monitor_id: string
+          severity: string
+          start_time: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          end_time?: string | null
+          id?: string
+          monitor_id: string
+          severity: string
+          start_time?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          end_time?: string | null
+          id?: string
+          monitor_id?: string
+          severity?: string
+          start_time?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "incidents_monitor_id_fkey"
+            columns: ["monitor_id"]
+            isOneToOne: false
+            referencedRelation: "monitors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      monitor_checks: {
+        Row: {
+          created_at: string
+          duration: number | null
+          error_message: string | null
+          id: string
+          monitor_id: string
+          region: string | null
+          response_time: number | null
+          ssl_expiry_date: string | null
+          ssl_valid: boolean | null
+          status: string
+          status_code: number | null
+          timestamp: string
+        }
+        Insert: {
+          created_at?: string
+          duration?: number | null
+          error_message?: string | null
+          id?: string
+          monitor_id: string
+          region?: string | null
+          response_time?: number | null
+          ssl_expiry_date?: string | null
+          ssl_valid?: boolean | null
+          status: string
+          status_code?: number | null
+          timestamp?: string
+        }
+        Update: {
+          created_at?: string
+          duration?: number | null
+          error_message?: string | null
+          id?: string
+          monitor_id?: string
+          region?: string | null
+          response_time?: number | null
+          ssl_expiry_date?: string | null
+          ssl_valid?: boolean | null
+          status?: string
+          status_code?: number | null
+          timestamp?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "monitor_checks_monitor_id_fkey"
+            columns: ["monitor_id"]
+            isOneToOne: false
+            referencedRelation: "monitors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      monitors: {
+        Row: {
+          body: string | null
+          created_at: string
+          expected_status: string
+          headers: Json | null
+          id: string
+          interval: number
+          keyword: string | null
+          last_checked: string | null
+          method: string
+          name: string
+          paused_at: string | null
+          response_time: number | null
+          ssl_check: boolean | null
+          ssl_expiry_days: number | null
+          status: string
+          timeout: number
+          type: string
+          updated_at: string
+          uptime: number | null
+          url: string
+          user_id: string
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          expected_status?: string
+          headers?: Json | null
+          id?: string
+          interval?: number
+          keyword?: string | null
+          last_checked?: string | null
+          method?: string
+          name: string
+          paused_at?: string | null
+          response_time?: number | null
+          ssl_check?: boolean | null
+          ssl_expiry_days?: number | null
+          status?: string
+          timeout?: number
+          type: string
+          updated_at?: string
+          uptime?: number | null
+          url: string
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          expected_status?: string
+          headers?: Json | null
+          id?: string
+          interval?: number
+          keyword?: string | null
+          last_checked?: string | null
+          method?: string
+          name?: string
+          paused_at?: string | null
+          response_time?: number | null
+          ssl_check?: boolean | null
+          ssl_expiry_days?: number | null
+          status?: string
+          timeout?: number
+          type?: string
+          updated_at?: string
+          uptime?: number | null
+          url?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      status_pages: {
+        Row: {
+          branding: Json | null
+          created_at: string
+          custom_domain: string | null
+          description: string | null
+          id: string
+          is_public: boolean | null
+          monitors: Json | null
+          name: string
+          slug: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          branding?: Json | null
+          created_at?: string
+          custom_domain?: string | null
+          description?: string | null
+          id?: string
+          is_public?: boolean | null
+          monitors?: Json | null
+          name: string
+          slug: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          branding?: Json | null
+          created_at?: string
+          custom_domain?: string | null
+          description?: string | null
+          id?: string
+          is_public?: boolean | null
+          monitors?: Json | null
+          name?: string
+          slug?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
