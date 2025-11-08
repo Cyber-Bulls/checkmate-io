@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 import { pb } from '@/lib/pocketbase';
-import { Activity, CheckCircle2, XCircle, Clock } from 'lucide-react';
+import { Activity, CheckCircle2, XCircle, Clock, Search, X } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 
 interface MonitorCheck {
@@ -21,6 +23,8 @@ interface MonitorCheck {
 export const LiveActivityFeed = () => {
   const [checks, setChecks] = useState<MonitorCheck[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'up' | 'down' | 'degraded'>('all');
 
   useEffect(() => {
     const loadInitialChecks = async () => {
@@ -105,6 +109,14 @@ export const LiveActivityFeed = () => {
     }
   };
 
+  const filteredChecks = checks.filter((check) => {
+    const matchesSearch = check.monitor?.name
+      .toLowerCase()
+      .includes(searchQuery.toLowerCase());
+    const matchesStatus = statusFilter === 'all' || check.status === statusFilter;
+    return matchesSearch && matchesStatus;
+  });
+
   if (isLoading) {
     return (
       <Card className="p-6">
@@ -127,16 +139,73 @@ export const LiveActivityFeed = () => {
         <h2 className="text-lg font-semibold">Live Activity Feed</h2>
         <Badge variant="outline" className="ml-auto">Real-time</Badge>
       </div>
+
+      <div className="space-y-3 mb-4">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Search monitors..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-9 pr-9"
+          />
+          {searchQuery && (
+            <button
+              onClick={() => setSearchQuery('')}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+
+        <div className="flex gap-2 flex-wrap">
+          <Button
+            size="sm"
+            variant={statusFilter === 'all' ? 'default' : 'outline'}
+            onClick={() => setStatusFilter('all')}
+          >
+            All
+          </Button>
+          <Button
+            size="sm"
+            variant={statusFilter === 'up' ? 'default' : 'outline'}
+            onClick={() => setStatusFilter('up')}
+            className={statusFilter === 'up' ? 'bg-success hover:bg-success/90' : ''}
+          >
+            <CheckCircle2 className="h-3 w-3 mr-1" />
+            Up
+          </Button>
+          <Button
+            size="sm"
+            variant={statusFilter === 'down' ? 'default' : 'outline'}
+            onClick={() => setStatusFilter('down')}
+            className={statusFilter === 'down' ? 'bg-destructive hover:bg-destructive/90' : ''}
+          >
+            <XCircle className="h-3 w-3 mr-1" />
+            Down
+          </Button>
+          <Button
+            size="sm"
+            variant={statusFilter === 'degraded' ? 'default' : 'outline'}
+            onClick={() => setStatusFilter('degraded')}
+            className={statusFilter === 'degraded' ? 'bg-warning hover:bg-warning/90' : ''}
+          >
+            <Activity className="h-3 w-3 mr-1" />
+            Degraded
+          </Button>
+        </div>
+      </div>
       
       <ScrollArea className="h-[300px]">
         <div className="space-y-3">
-          {checks.length === 0 ? (
+          {filteredChecks.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               <Activity className="h-12 w-12 mx-auto mb-2 opacity-50" />
-              <p>No recent activity</p>
+              <p>{searchQuery || statusFilter !== 'all' ? 'No matching activity' : 'No recent activity'}</p>
             </div>
           ) : (
-            checks.map((check) => (
+            filteredChecks.map((check) => (
               <div
                 key={check.id}
                 className="flex items-start gap-3 p-3 rounded-lg border bg-card hover:bg-accent/50 transition-colors"
