@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { monitorApi } from "@/lib/pocketbaseApi";
+import { monitorApi } from "@/lib/supabaseApi";
 import { Monitor, MonitorStats, CreateMonitorDto, UpdateMonitorDto } from "@/types/monitor";
 import { toast } from "sonner";
 
@@ -86,5 +86,46 @@ export const useDeleteMonitor = () => {
     onError: (error: any) => {
       toast.error(error.message || "Failed to delete monitor");
     },
+  });
+};
+
+// Pause monitor
+export const usePauseMonitor = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: monitorApi.pause,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: monitorKeys.lists() });
+      toast.success("Monitor paused successfully");
+    },
+    onError: (error: any) => {
+      toast.error(error.message || "Failed to pause monitor");
+    },
+  });
+};
+
+// Resume monitor
+export const useResumeMonitor = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: monitorApi.resume,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: monitorKeys.lists() });
+      toast.success("Monitor resumed successfully");
+    },
+    onError: (error: any) => {
+      toast.error(error.message || "Failed to resume monitor");
+    },
+  });
+};
+
+// Fetch monitor checks
+export const useMonitorChecks = (id: string, limit = 100) => {
+  return useQuery({
+    queryKey: [...monitorKeys.detail(id), 'checks', limit],
+    queryFn: () => monitorApi.getChecks(id, limit),
+    enabled: !!id,
   });
 };
