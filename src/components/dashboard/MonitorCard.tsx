@@ -1,4 +1,4 @@
-import { MoreVertical, Edit, Trash2 } from "lucide-react";
+import { MoreVertical, Edit, Trash2, Pause, Play } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { StatusBadge } from "./StatusBadge";
 import { cn } from "@/lib/utils";
-import { useDeleteMonitor } from "@/hooks/useMonitors";
+import { useDeleteMonitor, usePauseMonitor, useResumeMonitor } from "@/hooks/useMonitors";
 import { useState } from "react";
 
 type Status = "up" | "down" | "checking" | "paused";
@@ -45,6 +45,17 @@ export const MonitorCard = ({ monitor }: MonitorCardProps) => {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   
   const deleteMutation = useDeleteMonitor();
+  const pauseMutation = usePauseMonitor();
+  const resumeMutation = useResumeMonitor();
+
+  const handlePause = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (monitor.status === "paused") {
+      await resumeMutation.mutateAsync(monitor.id);
+    } else {
+      await pauseMutation.mutateAsync(monitor.id);
+    }
+  };
 
   const handleEdit = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -98,6 +109,19 @@ export const MonitorCard = ({ monitor }: MonitorCardProps) => {
                   <DropdownMenuItem onClick={handleEdit}>
                     <Edit className="mr-2 h-4 w-4" />
                     Edit
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={handlePause}>
+                    {monitor.status === "paused" ? (
+                      <>
+                        <Play className="mr-2 h-4 w-4" />
+                        Resume
+                      </>
+                    ) : (
+                      <>
+                        <Pause className="mr-2 h-4 w-4" />
+                        Pause
+                      </>
+                    )}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem

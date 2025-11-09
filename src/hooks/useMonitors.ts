@@ -89,3 +89,35 @@ export const useDeleteMonitor = () => {
   });
 };
 
+// Pause monitor
+export const usePauseMonitor = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: monitorApi.pause,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: monitorKeys.lists() });
+      toast.success("Monitor paused successfully");
+    },
+    onError: (error: any) => {
+      toast.error(error.message || "Failed to pause monitor");
+    },
+  });
+};
+
+// Resume monitor
+export const useResumeMonitor = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: monitorApi.resume,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: monitorKeys.lists() });
+      toast.success("Monitor resumed successfully");
+    },
+    onError: (error: any) => {
+      toast.error(error.message || "Failed to resume monitor");
+    },
+  });
+};
+

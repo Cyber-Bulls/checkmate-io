@@ -150,6 +150,22 @@ export const monitorApi = {
     await pb.collection('monitors').delete(id);
   },
   
+  pause: async (id: string): Promise<Monitor> => {
+    const record = await pb.collection('monitors').update(id, {
+      status: 'paused',
+      pausedAt: new Date().toISOString(),
+    });
+    return monitorApi.getById(record.id);
+  },
+  
+  resume: async (id: string): Promise<Monitor> => {
+    const record = await pb.collection('monitors').update(id, {
+      status: 'checking',
+      pausedAt: null,
+    });
+    return monitorApi.getById(record.id);
+  },
+  
   getStats: async (id: string): Promise<MonitorStats> => {
     const checks = await pb.collection('monitor_checks').getFullList({
       filter: `monitorId = "${id}"`,
