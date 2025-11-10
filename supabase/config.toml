@@ -1,1 +1,4 @@
 project_id = "juznvccywarzaejeburl"
+
+[functions.monitor-checker]
+verify_jwt = false
